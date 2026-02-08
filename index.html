@@ -1,0 +1,3828 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Personal Field Knowledge Database – Riccardo Pratesi</title>
+
+<!-- ZIP (serve internet la prima volta) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<style>
+  *{ box-sizing:border-box; }
+
+  :root{
+    --accent:#2563eb;
+    --danger:#ef4444;
+    --warn:#f59e0b;
+    --ok:#10b981;
+
+    --text:#111;
+    --muted:#4b5563;
+
+    /* più alto = sfondo meno visibile */
+    --bgOverlay: 0.62;
+
+    --panel: rgba(255,255,255,0.92);
+    --panel2: rgba(255,255,255,0.96);
+    --border: rgba(0,0,0,0.25);
+  }
+
+  body{
+    margin:0;
+    padding:18px;
+    font-family: Arial, sans-serif;
+    color:var(--text);
+
+    background:
+      linear-gradient(rgba(255,255,255,var(--bgOverlay)), rgba(255,255,255,var(--bgOverlay))),
+      url("thermo-bg.webp") no-repeat center / cover fixed;
+  }
+
+  /* ====== HEADER BAR ====== */
+  .headerbar{
+    max-width: 1500px;
+    margin: 0 auto 12px auto;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+  }
+  .brand{
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.86);
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-weight: 900;
+    cursor: pointer;
+    user-select:none;
+  }
+  .authbar{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+  }
+  .badge{
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.86);
+    padding: 8px 10px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: 12px;
+  }
+
+  /* ====== RIGHT NAV ====== */
+  .right-nav{
+    position: fixed;
+    top: 50%;
+    right: 16px;
+    transform: translateY(-50%);
+    display:flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 45;
+  }
+  .nav-link{
+    width: 190px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.86);
+    border-radius: 16px;
+    padding: 14px 12px;
+    font-weight: 900;
+    cursor: pointer;
+    text-align:center;
+    user-select:none;
+  }
+  .nav-link:hover{
+    box-shadow: 0 0 0 4px rgba(37,99,235,0.10);
+    border-color: rgba(37,99,235,0.45);
+  }
+  .nav-link.active{
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  @media (max-width: 720px){
+    .right-nav{
+      top:auto;
+      bottom: 14px;
+      right: 14px;
+      left: 14px;
+      transform:none;
+      flex-direction: row;
+      justify-content:center;
+    }
+    .nav-link{
+      width:auto;
+      flex:1;
+    }
+  }
+
+  /* ====== COMMON ====== */
+  .btn{
+    border: 1px solid var(--border);
+    background: white;
+    padding: 8px 10px;
+    border-radius: 10px;
+    cursor:pointer;
+    font-size: 14px;
+  }
+  .btn.primary{ background:var(--accent); border-color:var(--accent); color:white; }
+  .btn.danger{ background:var(--danger); border-color:var(--danger); color:white; }
+  .btn.warn{ background:var(--warn); border-color:var(--warn); color:white; }
+  .btn.ok{ background:var(--ok); border-color:var(--ok); color:white; }
+  .btn.icon{
+    width: 40px;
+    height: 40px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:0;
+    border-radius: 10px;
+  }
+  .btn:disabled{
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .page{ display:none; }
+  .page.active{ display:block; }
+
+  /* ====== HOME PAGE ====== */
+  .home-hero{
+    max-width: 1500px;
+    margin: 0 auto;
+    min-height: calc(100vh - 140px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding: 10px;
+  }
+  .home-card{
+    width: min(980px, 100%);
+    background: rgba(255,255,255,0.86);
+    border: 1px solid rgba(0,0,0,0.25);
+    border-radius: 20px;
+    padding: 28px 26px;
+    text-align:center;
+  }
+  .home-title{
+    font-size: clamp(26px, 4vw, 44px);
+    font-weight: 900;
+    letter-spacing: 0.2px;
+  }
+  .home-sub{
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .home-actions{
+    margin-top: 18px;
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .author{
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 44;
+    color: rgba(255,255,255,0.95);
+    font-weight: 900;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.35);
+    user-select:none;
+  }
+
+  /* ====== APP WRAPPER (Agenda/Linux) ====== */
+  .app{
+    max-width: 1500px;
+    margin: 0 auto;
+    background: rgba(255,255,255,0.92);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+
+  .layout{
+    display:grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 14px;
+  }
+
+  /* ====== CALENDAR PANEL ====== */
+  .cal-wrap{
+    background: rgba(255,255,255,0.96);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .cal-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:10px;
+    flex-wrap:wrap;
+  }
+  .cal-header .left, .cal-header .right{
+    display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+  }
+  .cal-title{ font-weight:900; font-size: 16px; }
+
+  .weekdays{
+    display:grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap:10px;
+    margin-bottom:10px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 900;
+  }
+  .weekdays div{ text-align:center; }
+
+  .calendar{
+    display:grid;
+    grid-template-columns: repeat(7, 1fr);
+    grid-auto-rows: 145px;
+    gap:10px;
+
+    padding:10px;
+    background:#f9fafb;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  .day{
+    border: 2px solid #000;
+    background: #fff;
+    border-radius: 10px;
+    padding: 8px;
+    cursor:pointer;
+
+    min-height:145px;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-start;
+    position: relative;
+  }
+  .day.blank{
+    border: 1px dashed rgba(0,0,0,0.2);
+    background: rgba(255,255,255,0.6);
+    cursor: default;
+  }
+  .day.active{ outline: 3px solid var(--accent); }
+  .day.has-events{ box-shadow: inset 0 0 0 2px rgba(37,99,235,0.25); }
+  .day.today{ box-shadow: inset 0 0 0 3px rgba(16,185,129,0.25); }
+
+  .day-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:6px;
+  }
+  .day-number{ font-weight:900; font-size: 18px; color:#000; }
+  .count-badge{
+    font-size: 11px;
+    color: #000;
+    background: #e5e7eb;
+    padding: 2px 6px;
+    border-radius: 999px;
+  }
+
+  .day-labels{
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px;
+    margin-top:2px;
+  }
+
+  .pill{
+    --c: var(--accent);
+    background: var(--c);
+    color: white;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space:nowrap;
+    max-width: 100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    border: 2px solid transparent;
+    cursor: pointer;
+  }
+  .pill.muted{ --c:#6b7280; cursor: default; }
+  .pill.selected{ border-color: #000; }
+
+  .drop-target{
+    outline: 4px dashed var(--ok);
+    outline-offset: 2px;
+  }
+
+  /* ====== RIGHT PANEL ====== */
+  .side{
+    background: rgba(255,255,255,0.96);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display:flex;
+    flex-direction:column;
+    min-height: 560px;
+  }
+
+  .toolbar{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    flex-wrap:wrap;
+    margin-bottom:10px;
+  }
+
+  .search{
+    flex:1;
+    min-width: 240px;
+    display:flex;
+    gap:8px;
+  }
+  .search input{
+    flex:1;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .label-filter{
+    border: 1px solid var(--border);
+    background: #fff;
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .label-filter-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    margin-bottom:8px;
+  }
+  .label-filter-head .title{
+    font-weight: 900;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .label-filter-chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+
+  .section-title{ font-weight: 900; margin: 6px 0 10px 0; }
+  .hint{ color: var(--muted); font-style: italic; }
+
+  .event-list{
+    flex:1;
+    overflow:auto;
+    padding-right: 4px;
+  }
+
+  .event{
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .event[draggable="true"]{ cursor: grab; }
+
+  .event-title{ font-weight: 900; margin-bottom: 6px; }
+  .event-meta{ font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+
+  .event-labels{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-bottom: 8px;
+  }
+
+  .resize-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin: 6px 0 10px 0;
+    flex-wrap:wrap;
+  }
+  .handle{
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor: grab;
+    user-select:none;
+    font-weight: 900;
+  }
+  .handle small{
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--muted);
+    margin-left: 4px;
+  }
+
+  .event-notes{
+    color:#111;
+    font-size: 13px;
+    margin-bottom: 8px;
+    white-space: pre-wrap;
+  }
+
+  .thumbs{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, 92px);
+    gap:10px;
+    margin-top: 6px;
+  }
+  .thumb-wrap{
+    width:92px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .thumb-box{ position: relative; }
+  .thumb{
+    width:92px;
+    height:92px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    cursor:pointer;
+    display:block;
+    background:#fff;
+  }
+  .thumb-edit{
+    position:absolute;
+    top:6px;
+    right:6px;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    border: 1px solid rgba(0,0,0,0.25);
+    background:#fff;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:900;
+  }
+  .thumb-comment{
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.2;
+    max-height: 2.4em;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .thumb-comment.empty{ color:#6b7280; font-style: italic; }
+
+  .pdfs{ margin-top: 10px; display:flex; flex-direction:column; gap:8px; }
+  .pdf-row{
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px;
+    background:#fff;
+  }
+  .pdf-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+  }
+  .pdf-name{
+    font-size: 13px;
+    font-weight: 900;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .pdf-actions{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .pdf-preview{
+    margin-top: 8px;
+    border-top: 1px solid rgba(0,0,0,0.12);
+    padding-top: 8px;
+  }
+  .pdf-frame{
+    width: 100%;
+    height: 320px;
+    border: 1px solid rgba(0,0,0,0.2);
+    border-radius: 10px;
+    background:#fff;
+  }
+
+  .event-actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top: 10px;
+  }
+
+  .trash-zone{
+    margin-top: 10px;
+    border: 2px dashed rgba(0,0,0,0.25);
+    border-radius: 12px;
+    padding: 10px;
+    text-align:center;
+    color: var(--muted);
+  }
+  .trash-zone.drop-target{ outline: 4px dashed var(--danger); }
+
+  /* ====== MODALS ====== */
+  .modal{
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding: 16px;
+    z-index: 60;
+  }
+  .modal.open{ display:flex; }
+
+  .modal-card{
+    width: min(860px, 100%);
+    background: white;
+    border-radius: 14px;
+    border: 1px solid rgba(0,0,0,0.2);
+    overflow:hidden;
+  }
+  .modal-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(0,0,0,0.12);
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .modal-head h3{ margin:0; font-weight:900; }
+  .modal-body{ padding: 14px; display:grid; gap:10px; }
+  .field label{
+    font-size: 12px;
+    color: var(--muted);
+    display:block;
+    margin-bottom: 4px;
+    font-weight: 900;
+  }
+  .field input, .field textarea, .field select{
+    width:100%;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    font-family: inherit;
+    font-size: 14px;
+  }
+  .field textarea{ min-height: 90px; resize: vertical; }
+  .row2{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+  .existing{ display:flex; flex-wrap:wrap; gap:8px; margin-top: 8px; }
+  .chip{
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    background:#fff;
+    font-size: 13px;
+    flex-wrap:wrap;
+  }
+  .xbtn{
+    border: none;
+    background: var(--danger);
+    color: white;
+    border-radius: 999px;
+    width: 22px;
+    height: 22px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight: 900;
+  }
+  .modal-foot{
+    padding: 12px 14px;
+    border-top: 1px solid rgba(0,0,0,0.12);
+    display:flex;
+    justify-content:flex-end;
+    gap:8px;
+    flex-wrap: wrap;
+  }
+
+  .label-grid{ display:grid; gap:10px; }
+  .label-row{
+    display:grid;
+    grid-template-columns: 1.2fr 130px 1.2fr auto auto;
+    gap:10px;
+    align-items:center;
+  }
+  .label-row input[type="text"]{
+    width:100%;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .label-row input[type="color"]{
+    width: 100%;
+    height: 42px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    padding: 4px;
+    background:#fff;
+  }
+  .label-row .name{
+    font-weight: 900;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+
+  /* ====== VIEWER ====== */
+  .viewer{
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.88);
+    display:none;
+    z-index: 90;
+    cursor: grab;
+  }
+  .viewer.open{ display:block; }
+
+  .viewer img{
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    max-width: none;
+    user-select:none;
+    transform-origin: center;
+  }
+
+  .viewer-controls{
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    display:flex;
+    gap:8px;
+    z-index: 100;
+    flex-wrap: wrap;
+  }
+
+  .viewer-comment{
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    max-width: 900px;
+    margin: 0 auto;
+    background: rgba(255,255,255,0.95);
+    border: 1px solid rgba(0,0,0,0.2);
+    border-radius: 14px;
+    padding: 10px;
+    z-index: 100;
+    display:grid;
+    gap:8px;
+  }
+  .viewer-comment .title{
+    font-weight: 900;
+    font-size: 13px;
+    color: #111;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+  }
+  .viewer-comment textarea{
+    width:100%;
+    min-height: 60px;
+    resize: vertical;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(0,0,0,0.25);
+    font-family: inherit;
+  }
+  .viewer-comment .actions{
+    display:flex;
+    gap:8px;
+    justify-content:flex-end;
+    flex-wrap:wrap;
+  }
+
+  /* ====== LINUX PAGE ====== */
+  .linux-wrap{
+    background: rgba(255,255,255,0.96);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .linux-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom: 10px;
+  }
+  .linux-title{ font-weight: 900; font-size: 18px; }
+  .meta-line{ color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .linux-actions{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+
+  .linux-toolbar{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    flex-wrap:wrap;
+    margin-bottom: 10px;
+  }
+  .linux-toolbar .search{ flex:1; min-width: 260px; }
+  .select{ min-width: 220px; }
+
+  .cmd-ul{
+    list-style:none;
+    padding:0;
+    margin:0;
+    display:grid;
+    gap:8px;
+  }
+  .cmd-item{
+    width:100%;
+    text-align:left;
+    border: 1px solid var(--border);
+    background: #fff;
+    border-radius: 12px;
+    padding: 12px 14px;
+    cursor:pointer;
+
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-weight: 900;
+    font-size: 14px;
+
+    white-space: nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .cmd-item:hover{
+    border-color: rgba(37,99,235,0.45);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.10);
+  }
+
+  .cmd-view-command{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    background:#f3f4f6;
+    border: 1px solid rgba(0,0,0,0.12);
+    border-radius: 12px;
+    padding: 12px;
+    font-weight: 900;
+    white-space: pre-wrap;
+    overflow:auto;
+  }
+  .cmd-view-desc{
+    white-space: pre-wrap;
+    color:#111;
+    background:#fff;
+    border: 1px solid rgba(0,0,0,0.12);
+    border-radius: 12px;
+    padding: 12px;
+    min-height: 60px;
+  }
+  .cmd-view-screens{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap:10px;
+  }
+  .cmd-view-screens img{
+    width:100%;
+    height: 140px;
+    object-fit: contain;
+    background:#fff;
+    border-radius: 12px;
+    border: 1px solid rgba(0,0,0,0.18);
+    cursor:pointer;
+  }
+
+  .adv-box{
+    border: 1px dashed rgba(0,0,0,0.2);
+    border-radius: 12px;
+    padding: 10px;
+    background: rgba(255,255,255,0.8);
+  }
+
+  .tag-row{ display:flex; gap:8px; align-items:center; }
+  .tag-row input{ flex:1; }
+  .tag-chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top: 8px; }
+  .tag-chip{
+    background: #111;
+    color: #fff;
+    border-radius: 999px;
+    padding: 6px 10px;
+    font-size: 12px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .tag-chip button{
+    border:none;
+    background: rgba(255,255,255,0.15);
+    color:#fff;
+    border-radius: 999px;
+    width: 22px;
+    height: 22px;
+    cursor:pointer;
+    font-weight: 900;
+  }
+  .tag-suggest{
+    margin-top: 8px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .tag-suggest .sbtn{
+    border: 1px dashed rgba(0,0,0,0.25);
+    background: rgba(255,255,255,0.8);
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor:pointer;
+    font-size: 12px;
+    font-weight: 900;
+  }
+
+  .screens-grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap:10px;
+    margin-top: 10px;
+  }
+  .screen-card{
+    border: 1px solid rgba(0,0,0,0.2);
+    border-radius: 12px;
+    padding: 8px;
+    background:#fff;
+    display:grid;
+    gap:8px;
+  }
+  .screen-card img{
+    width:100%;
+    height: 110px;
+    object-fit: contain;
+    background:#fff;
+    border-radius: 10px;
+    cursor:pointer;
+    border: 1px solid rgba(0,0,0,0.12);
+  }
+  .screen-actions{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    justify-content:space-between;
+  }
+  .screen-actions .btn{
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+
+  /* ====== AUTH MODAL ====== */
+  .small-note{
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 1050px){
+    .layout{ grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+
+<body>
+  <!-- HEADER -->
+  <div class="headerbar">
+    <div class="brand" id="brandBtn" title="Torna alla Home">Personal Field Knowledge Database</div>
+
+    <div class="authbar">
+      <span class="badge" id="authBadge">🔒 Solo lettura</span>
+      <span class="badge" id="userBadge">Riccardo Pratesi</span>
+
+      <button class="btn" id="loginBtn">Login</button>
+      <button class="btn" id="pwBtn" style="display:none;">Password</button>
+      <button class="btn danger" id="logoutBtn" style="display:none;">Logout</button>
+    </div>
+  </div>
+
+  <!-- RIGHT NAV -->
+  <div class="right-nav" aria-label="Navigazione">
+    <button class="nav-link" id="navAgenda">Agenda</button>
+    <button class="nav-link" id="navLinux">Comandi Linux</button>
+  </div>
+
+  <!-- HOME PAGE -->
+  <div class="page active" id="page-home">
+    <div class="home-hero">
+      <div class="home-card">
+        <div class="home-title">Personal Field Knowledge Database</div>
+        <div class="home-sub" id="homeSub">
+          Scegli una sezione con i pulsanti a destra.<br>
+          All’avvio l’app è in <b>sola lettura</b>. Fai <b>Login</b> per abilitare le modifiche.
+        </div>
+
+        <div class="home-actions">
+          <button class="btn primary" id="homeGoAgendaBtn">Apri Agenda</button>
+          <button class="btn primary" id="homeGoLinuxBtn">Apri Comandi Linux</button>
+          <button class="btn" id="homeLoginBtn">Login / Sblocca modifiche</button>
+        </div>
+
+        <div class="small-note" style="margin-top:14px;">
+          Nota: la password serve per bloccare modifiche su questo browser/PC (protezione client-side).
+        </div>
+      </div>
+    </div>
+
+    <div class="author">Autore: Riccardo Pratesi</div>
+  </div>
+
+  <!-- AGENDA PAGE (invariata, ma bloccata se non loggato) -->
+  <div class="page" id="page-agenda">
+    <div class="app">
+      <div class="layout">
+
+        <!-- CALENDARIO -->
+        <div class="cal-wrap">
+          <div class="cal-header">
+            <div class="left">
+              <button class="btn icon" id="prevBtn" title="Mese precedente">◀</button>
+              <button class="btn icon" id="nextBtn" title="Mese successivo">▶</button>
+              <button class="btn" id="todayBtn" title="Vai a oggi">Oggi</button>
+            </div>
+
+            <div class="cal-title" id="monthLabel"></div>
+
+            <div class="right">
+              <button class="btn ok" id="downloadAllBtn" title="Scarica tutti gli allegati (ZIP)">Scarica tutto</button>
+            </div>
+          </div>
+
+          <div class="weekdays">
+            <div>Lun</div><div>Mar</div><div>Mer</div><div>Gio</div><div>Ven</div><div>Sab</div><div>Dom</div>
+          </div>
+
+          <div class="calendar" id="calendar"></div>
+        </div>
+
+        <!-- PANNELLO DESTRO -->
+        <div class="side">
+          <div class="toolbar">
+            <button class="btn primary" id="newEventBtn">+ Evento</button>
+            <button class="btn" id="labelsBtn">Etichette</button>
+            <button class="btn" id="toggleTrashBtn">Cestino</button>
+
+            <div class="search">
+              <input id="searchInput" placeholder="Cerca (titolo, note, etichette)..." />
+              <button class="btn" id="clearSearchBtn" title="Pulisci">✕</button>
+            </div>
+          </div>
+
+          <div class="label-filter">
+            <div class="label-filter-head">
+              <div class="title">Filtra per etichetta</div>
+              <button class="btn" id="clearLabelFilterBtn" title="Rimuovi filtri etichette">Reset</button>
+            </div>
+            <div class="label-filter-chips" id="labelFilterBar"></div>
+          </div>
+
+          <div class="section-title" id="panelTitle">Seleziona una data</div>
+          <div class="event-list" id="eventList">
+            <div class="hint">Clicca un giorno del calendario</div>
+          </div>
+
+          <div class="trash-zone" id="trashZone" title="Trascina qui un evento per spostarlo nel cestino">
+            🗑️ Trascina qui per cestinare
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- LINUX PAGE (invariata, ma bloccata se non loggato) -->
+  <div class="page" id="page-linux">
+    <div class="app">
+      <div class="linux-wrap">
+
+        <div class="linux-head">
+          <div>
+            <div class="linux-title">Comandi Linux</div>
+            <div class="meta-line" id="linuxCount"></div>
+            <div class="meta-line" id="linuxModeLine"></div>
+          </div>
+
+          <div class="linux-actions">
+            <button class="btn" id="linuxBackupBtn">Backup</button>
+            <button class="btn" id="linuxEditModeBtn" title="Attiva/disattiva modalità modifica">Modifica</button>
+            <button class="btn primary" id="newCmdBtn">+ Comando</button>
+          </div>
+        </div>
+
+        <div class="linux-toolbar">
+          <div class="search">
+            <input id="cmdSearchInput" placeholder="Cerca (comando, descrizione, tag, derivazioni)..." />
+            <button class="btn" id="cmdClearSearchBtn" title="Pulisci">✕</button>
+          </div>
+
+          <select class="btn select" id="cmdTagFilterSelect" title="Filtra per tag">
+            <option value="">Tutti i tag</option>
+          </select>
+
+          <button class="btn" id="sortAlphaBtn" title="Ordina alfabeticamente">A→Z</button>
+        </div>
+
+        <ul class="cmd-ul" id="cmdList">
+          <li class="hint">Aggiungi il tuo primo comando con “+ Comando”.</li>
+        </ul>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================
+       MODAL EVENTO
+  ========================== -->
+  <div class="modal" id="eventModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle">Nuovo evento</h3>
+        <button class="btn icon" id="closeModalBtn" title="Chiudi">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="field">
+          <label for="titleInput">Titolo</label>
+          <input id="titleInput" placeholder="Titolo evento" />
+        </div>
+
+        <div class="field">
+          <label for="labelsInput">Etichette (separate da virgola)</label>
+          <input id="labelsInput" placeholder="es. Lavoro, Cliente, Viaggio" />
+        </div>
+
+        <div class="row2">
+          <div class="field">
+            <label for="startInput">Da</label>
+            <input type="date" id="startInput" />
+          </div>
+          <div class="field">
+            <label for="endInput">A</label>
+            <input type="date" id="endInput" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="notesInput">Note</label>
+          <textarea id="notesInput" placeholder="Aggiungi note..."></textarea>
+        </div>
+
+        <div class="field">
+          <label>Foto (multiple)</label>
+          <input type="file" id="imagesInput" multiple accept="image/*" />
+          <div id="existingImages" class="existing"></div>
+        </div>
+
+        <div class="field">
+          <label>PDF (multipli)</label>
+          <input type="file" id="pdfsInput" multiple accept="application/pdf" />
+          <div id="existingPdfs" class="existing"></div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn" id="cancelModalBtn">Annulla</button>
+        <button class="btn primary" id="saveModalBtn">Salva</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================
+       MODAL ETICHETTE
+  ========================== -->
+  <div class="modal" id="labelsModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Gestione etichette</h3>
+        <button class="btn icon" id="closeLabelsBtn" title="Chiudi">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="field">
+          <label>Aggiungi nuova etichetta</label>
+          <div class="row2">
+            <input id="newLabelName" placeholder="Nome etichetta (es. Urgente)" />
+            <input id="newLabelColor" type="color" value="#2563eb" />
+          </div>
+          <button class="btn primary" id="addLabelBtn">Aggiungi</button>
+        </div>
+
+        <div class="field">
+          <label>Etichette esistenti</label>
+          <div class="label-grid" id="labelsGrid"></div>
+          <div class="hint" style="margin-top:8px;">
+            Suggerimento: rinominando in un nome già esistente fai di fatto un “merge”.
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn" id="closeLabelsBtn2">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================
+       MODAL CMD VIEW (pulito)
+  ========================== -->
+  <div class="modal" id="cmdViewModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Comando</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button class="btn" id="cmdViewCopyBtn">Copia</button>
+          <button class="btn danger" id="cmdViewCloseBtn">Chiudi</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>Comando</label>
+          <div class="cmd-view-command" id="cmdViewCommand"></div>
+        </div>
+
+        <div class="field">
+          <label>Descrizione</label>
+          <div class="cmd-view-desc" id="cmdViewDesc"></div>
+        </div>
+
+        <div class="field">
+          <label>Screenshot</label>
+          <div class="cmd-view-screens" id="cmdViewScreens"></div>
+          <div class="hint" id="cmdViewNoScreens" style="display:none;">Nessuno screenshot</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================
+       MODAL CMD EDIT (advanced)
+  ========================== -->
+  <div class="modal" id="cmdDetailModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="cmdDetailTitle">Nuovo comando</h3>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button class="btn" id="cmdCopyBtn" title="Copia comando">Copia</button>
+          <button class="btn danger" id="cmdDeleteBtn" title="Elimina comando">Elimina</button>
+          <button class="btn icon" id="cmdCloseBtn" title="Chiudi">✕</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div class="field">
+          <label for="cmdCommandInput">Comando</label>
+          <input id="cmdCommandInput" placeholder="es. rsync -avh ..." />
+        </div>
+
+        <div class="field">
+          <label for="cmdCommentInput">Descrizione</label>
+          <textarea id="cmdCommentInput" placeholder="Spiega cosa fa / come si usa..."></textarea>
+        </div>
+
+        <div class="field">
+          <label>Screenshot</label>
+          <input type="file" id="cmdScreensInput" multiple accept="image/*" />
+          <div class="screens-grid" id="cmdScreensGrid"></div>
+          <div class="meta-line" id="cmdTimestamps"></div>
+        </div>
+
+        <div id="cmdAdvancedWrap" class="adv-box" style="display:none;">
+          <div class="field">
+            <label for="cmdDerivationsInput">Derivazioni / Varianti</label>
+            <textarea id="cmdDerivationsInput" placeholder="Esempi, varianti, flags alternative..."></textarea>
+          </div>
+
+          <div class="field">
+            <label>Tag / Categorie</label>
+            <div class="tag-row">
+              <input id="cmdTagAddInput" placeholder="es. docker, git, permessi" />
+              <button class="btn" id="cmdAddTagBtn" type="button">Aggiungi</button>
+            </div>
+            <div class="tag-chips" id="cmdTagsChips"></div>
+            <div class="tag-suggest" id="cmdTagSuggest"></div>
+          </div>
+
+          <div class="hint">
+            Sei in modalità modifica: qui puoi gestire tag e derivazioni.
+          </div>
+        </div>
+
+        <div id="cmdAdvancedHint" class="hint" style="display:none;">
+          Attiva <b>Modifica</b> (in alto a destra) per vedere Tag e Derivazioni.
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn" id="cmdCancelBtn">Annulla</button>
+        <button class="btn primary" id="cmdSaveBtn">Salva</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================
+       MODAL BACKUP LINUX
+  ========================== -->
+  <div class="modal" id="linuxBackupModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Backup Comandi Linux</h3>
+        <button class="btn icon" id="closeLinuxBackupBtn" title="Chiudi">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="hint">
+          Esporta/importa: comandi + descrizioni + tag + derivazioni + screenshot + commenti screenshot.
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn ok" id="linuxExportBtn">Esporta ZIP</button>
+          <button class="btn primary" id="linuxImportBtn">Importa ZIP/JSON</button>
+          <input type="file" id="linuxImportInput" accept=".zip,.json,application/zip,application/json" style="display:none;" />
+        </div>
+        <div class="small-note">
+          Lo ZIP usa JSZip (se non carica, serve internet almeno la prima volta).
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" id="closeLinuxBackupBtn2">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================
+       AUTH MODAL (Login / Set / Change)
+  ========================== -->
+  <div class="modal" id="authModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="authTitle">Login</h3>
+        <button class="btn icon" id="authCloseBtn">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="authInfo" class="small-note"></div>
+
+        <!-- LOGIN -->
+        <div id="authLoginSection">
+          <div class="field">
+            <label>Password</label>
+            <input type="password" id="authLoginPw" placeholder="Inserisci password" />
+          </div>
+          <button class="btn primary" id="authLoginDoBtn">Accedi</button>
+        </div>
+
+        <!-- SET PASSWORD (first time) -->
+        <div id="authSetSection" style="display:none;">
+          <div class="field">
+            <label>Nuova password</label>
+            <input type="password" id="authSetPw1" placeholder="Scegli una password" />
+          </div>
+          <div class="field">
+            <label>Conferma password</label>
+            <input type="password" id="authSetPw2" placeholder="Ripeti password" />
+          </div>
+          <button class="btn primary" id="authSetDoBtn">Imposta password e sblocca</button>
+        </div>
+
+        <!-- CHANGE PASSWORD -->
+        <div id="authChangeSection" style="display:none;">
+          <div class="field">
+            <label>Password attuale</label>
+            <input type="password" id="authOldPw" />
+          </div>
+          <div class="field">
+            <label>Nuova password</label>
+            <input type="password" id="authNewPw1" />
+          </div>
+          <div class="field">
+            <label>Conferma nuova password</label>
+            <input type="password" id="authNewPw2" />
+          </div>
+          <button class="btn primary" id="authChangeDoBtn">Cambia password</button>
+        </div>
+
+        <div class="small-note" style="margin-top:10px;">
+          Suggerimento: il login sblocca le modifiche solo per questa sessione (quando chiudi il tab, torna sola lettura).
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn" id="authCloseBtn2">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEWER (immagini) -->
+  <div class="viewer" id="viewer">
+    <div class="viewer-controls">
+      <button class="btn" id="zoomOutBtn">−</button>
+      <button class="btn" id="resetZoomBtn">Reset</button>
+      <button class="btn" id="zoomInBtn">+</button>
+      <button class="btn" id="openImgTabBtn">Apri</button>
+      <button class="btn danger" id="closeViewerBtn">Chiudi</button>
+    </div>
+
+    <img id="viewerImg" />
+
+    <div class="viewer-comment">
+      <div class="title">
+        <span>Commento immagine</span>
+        <span id="viewerFileName" style="font-weight:900;color:#374151;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+      </div>
+      <textarea id="viewerCommentInput" placeholder="Scrivi un commento per questa immagine..."></textarea>
+      <div class="actions">
+        <button class="btn" id="saveViewerCommentBtn">Salva commento</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* =========================================================
+   AUTH / READ-ONLY
+========================================================= */
+const LS_PW_HASH = "pfkd_pw_hash_v1";
+const SS_UNLOCKED = "pfkd_unlocked_v1";
+
+function isUnlocked(){
+  return sessionStorage.getItem(SS_UNLOCKED) === "1";
+}
+function setUnlocked(v){
+  if(v) sessionStorage.setItem(SS_UNLOCKED, "1");
+  else sessionStorage.removeItem(SS_UNLOCKED);
+  // chiudi modali edit se lock
+  if(!v){
+    closeEventModal();
+    closeLabelsModal();
+    closeCmdDetailModal();
+  }
+  updateAuthUI();
+  renderAll();
+}
+
+async function hashPassword(pw){
+  // Preferiamo SHA-256 se disponibile; fallback "weak" ma funzionante su file://
+  try{
+    if(window.crypto && crypto.subtle){
+      const enc = new TextEncoder().encode(pw);
+      const buf = await crypto.subtle.digest("SHA-256", enc);
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      for(const b of bytes) bin += String.fromCharCode(b);
+      return "sha256:" + btoa(bin);
+    }
+  }catch{}
+  // Fallback
+  return "plain:" + btoa(unescape(encodeURIComponent(pw)));
+}
+
+async function getStoredHash(){
+  return localStorage.getItem(LS_PW_HASH) || "";
+}
+async function hasPassword(){
+  return !!(await getStoredHash());
+}
+async function verifyPassword(pw){
+  const stored = await getStoredHash();
+  if(!stored) return false;
+  const h = await hashPassword(pw);
+  return h === stored;
+}
+async function setPassword(pw){
+  const h = await hashPassword(pw);
+  localStorage.setItem(LS_PW_HASH, h);
+}
+
+/* AUTH MODAL UI */
+const authModal = document.getElementById("authModal");
+const authTitle = document.getElementById("authTitle");
+const authInfo = document.getElementById("authInfo");
+const authLoginSection = document.getElementById("authLoginSection");
+const authSetSection = document.getElementById("authSetSection");
+const authChangeSection = document.getElementById("authChangeSection");
+
+function openAuthModal(mode){
+  // mode: "login" | "set" | "change"
+  authLoginSection.style.display = "none";
+  authSetSection.style.display = "none";
+  authChangeSection.style.display = "none";
+
+  if(mode === "login"){
+    authTitle.textContent = "Login";
+    authInfo.textContent = "Inserisci la password per sbloccare tutte le modifiche.";
+    authLoginSection.style.display = "block";
+    document.getElementById("authLoginPw").value = "";
+    setTimeout(()=> document.getElementById("authLoginPw").focus(), 50);
+  } else if(mode === "set"){
+    authTitle.textContent = "Imposta password";
+    authInfo.textContent = "Prima volta: imposta una password. Da ora le modifiche saranno possibili solo dopo login.";
+    authSetSection.style.display = "block";
+    document.getElementById("authSetPw1").value = "";
+    document.getElementById("authSetPw2").value = "";
+    setTimeout(()=> document.getElementById("authSetPw1").focus(), 50);
+  } else if(mode === "change"){
+    authTitle.textContent = "Cambia password";
+    authInfo.textContent = "Inserisci la password attuale e scegli la nuova.";
+    authChangeSection.style.display = "block";
+    document.getElementById("authOldPw").value = "";
+    document.getElementById("authNewPw1").value = "";
+    document.getElementById("authNewPw2").value = "";
+    setTimeout(()=> document.getElementById("authOldPw").focus(), 50);
+  }
+
+  authModal.classList.add("open");
+}
+function closeAuthModal(){
+  authModal.classList.remove("open");
+}
+
+document.getElementById("authCloseBtn").addEventListener("click", closeAuthModal);
+document.getElementById("authCloseBtn2").addEventListener("click", closeAuthModal);
+authModal.addEventListener("click", (e)=>{ if(e.target === authModal) closeAuthModal(); });
+
+document.getElementById("authLoginDoBtn").addEventListener("click", async ()=>{
+  const pw = document.getElementById("authLoginPw").value;
+  if(!pw) return alert("Inserisci la password");
+  const ok = await verifyPassword(pw);
+  if(!ok) return alert("Password errata");
+  closeAuthModal();
+  setUnlocked(true);
+});
+
+document.getElementById("authSetDoBtn").addEventListener("click", async ()=>{
+  const p1 = document.getElementById("authSetPw1").value;
+  const p2 = document.getElementById("authSetPw2").value;
+  if(!p1 || !p2) return alert("Compila entrambi i campi");
+  if(p1.length < 4) return alert("Scegli una password di almeno 4 caratteri");
+  if(p1 !== p2) return alert("Le password non coincidono");
+  await setPassword(p1);
+  closeAuthModal();
+  setUnlocked(true);
+});
+
+document.getElementById("authChangeDoBtn").addEventListener("click", async ()=>{
+  const oldPw = document.getElementById("authOldPw").value;
+  const n1 = document.getElementById("authNewPw1").value;
+  const n2 = document.getElementById("authNewPw2").value;
+
+  if(!oldPw || !n1 || !n2) return alert("Compila tutti i campi");
+  const ok = await verifyPassword(oldPw);
+  if(!ok) return alert("Password attuale errata");
+  if(n1.length < 4) return alert("Scegli una password di almeno 4 caratteri");
+  if(n1 !== n2) return alert("Le nuove password non coincidono");
+
+  await setPassword(n1);
+  alert("Password cambiata ✅");
+  closeAuthModal();
+});
+
+/* =========================================================
+   NAV + PAGES
+========================================================= */
+let state = {
+  page: "home", // home | agenda | linux
+  year: new Date().getFullYear(),
+  month: new Date().getMonth(),
+  selectedDate: null,
+  search: "",
+  viewTrash: false,
+  editingId: null,
+  labelFilter: [],
+  cmdSearch: "",
+  cmdSortAsc: true,
+  cmdTagFilter: "",
+  cmdEditMode: false,
+  cmdEditingId: null
+};
+
+const pages = {
+  home: document.getElementById("page-home"),
+  agenda: document.getElementById("page-agenda"),
+  linux: document.getElementById("page-linux")
+};
+
+function setPage(p){
+  state.page = p;
+  for(const k of Object.keys(pages)){
+    pages[k].classList.toggle("active", k === p);
+  }
+  document.getElementById("navAgenda").classList.toggle("active", p === "agenda");
+  document.getElementById("navLinux").classList.toggle("active", p === "linux");
+  renderAll();
+}
+
+document.getElementById("navAgenda").addEventListener("click", ()=> setPage("agenda"));
+document.getElementById("navLinux").addEventListener("click", ()=> setPage("linux"));
+document.getElementById("brandBtn").addEventListener("click", ()=> setPage("home"));
+document.getElementById("homeGoAgendaBtn").addEventListener("click", ()=> setPage("agenda"));
+document.getElementById("homeGoLinuxBtn").addEventListener("click", ()=> setPage("linux"));
+document.getElementById("homeLoginBtn").addEventListener("click", async ()=>{
+  const hp = await hasPassword();
+  openAuthModal(hp ? "login" : "set");
+});
+
+const authBadge = document.getElementById("authBadge");
+const loginBtn = document.getElementById("loginBtn");
+const logoutBtn = document.getElementById("logoutBtn");
+const pwBtn = document.getElementById("pwBtn");
+
+loginBtn.addEventListener("click", async ()=>{
+  const hp = await hasPassword();
+  openAuthModal(hp ? "login" : "set");
+});
+logoutBtn.addEventListener("click", ()=> setUnlocked(false));
+pwBtn.addEventListener("click", ()=> openAuthModal("change"));
+
+function requireAuth(actionName="questa azione"){
+  if(isUnlocked()) return true;
+  alert(`Serve il login per ${actionName}.`);
+  return false;
+}
+
+async function updateAuthUI(){
+  const unlocked = isUnlocked();
+  authBadge.textContent = unlocked ? "🔓 Modifica abilitata" : "🔒 Solo lettura";
+
+  loginBtn.style.display = unlocked ? "none" : "inline-block";
+  logoutBtn.style.display = unlocked ? "inline-block" : "none";
+  pwBtn.style.display = unlocked ? "inline-block" : "none";
+
+  // Disabilita pulsanti di modifica quando locked
+  const lock = !unlocked;
+
+  // Agenda
+  document.getElementById("newEventBtn").disabled = lock;
+  document.getElementById("labelsBtn").disabled = lock;
+  // cestino e ricerca sono view -> lasciamo disponibili
+
+  // Linux
+  document.getElementById("newCmdBtn").disabled = lock;
+  document.getElementById("linuxEditModeBtn").disabled = lock;
+  // Backup export ok; import lo gestiamo nel modal
+  document.getElementById("linuxImportBtn").disabled = lock;
+
+  // Viewer comment edit
+  document.getElementById("viewerCommentInput").disabled = lock;
+  document.getElementById("saveViewerCommentBtn").style.display = lock ? "none" : "inline-block";
+
+  // Se lock, forziamo linux editmode OFF
+  if(lock){
+    state.cmdEditMode = false;
+  }
+}
+
+/* =========================================================
+   STORAGE / DATA
+========================================================= */
+const LS_EVENTS = "events";
+const LS_LABEL_META = "labelMeta";
+const LS_FILE_META = "fileMeta";
+const LS_LINUX = "linuxCommands";
+
+const DEFAULT_LABEL = "Generale";
+const DEFAULT_LABEL_COLOR = "#6b7280";
+
+const DB_NAME = "agenda_attachments_v1";
+const DB_VERSION = 1;
+const STORE = "files";
+
+function makeId(){
+  if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return String(Date.now()) + "_" + Math.random().toString(16).slice(2);
+}
+
+let events = loadEvents();
+let labelMeta = loadLabelMeta();
+let fileMeta  = loadFileMeta();
+let linuxCommands = loadLinuxCommands();
+
+function loadEvents(){
+  try{
+    const raw = localStorage.getItem(LS_EVENTS);
+    if(!raw) return [];
+    const arr = JSON.parse(raw);
+    if(!Array.isArray(arr)) return [];
+    const now = new Date().toISOString();
+
+    for(const e of arr){
+      if(!e.id) e.id = makeId();
+      if(!Array.isArray(e.labels)) e.labels = [];
+      if(typeof e.notes !== "string") e.notes = "";
+      if(!Array.isArray(e.imageIds)) e.imageIds = [];
+      if(!Array.isArray(e.pdfIds)) e.pdfIds = [];
+      if(typeof e.deletedAt === "undefined") e.deletedAt = null;
+      if(!e.createdAt) e.createdAt = now;
+      if(!e.updatedAt) e.updatedAt = now;
+    }
+    localStorage.setItem(LS_EVENTS, JSON.stringify(arr));
+    return arr;
+  }catch{
+    return [];
+  }
+}
+function saveEvents(){ localStorage.setItem(LS_EVENTS, JSON.stringify(events)); }
+
+function loadLabelMeta(){
+  try{
+    const raw = localStorage.getItem(LS_LABEL_META);
+    const obj = raw ? JSON.parse(raw) : {};
+    if(typeof obj !== "object" || !obj) return {};
+    return obj;
+  }catch{
+    return {};
+  }
+}
+function saveLabelMeta(){ localStorage.setItem(LS_LABEL_META, JSON.stringify(labelMeta)); }
+
+function loadFileMeta(){
+  try{
+    const raw = localStorage.getItem(LS_FILE_META);
+    const obj = raw ? JSON.parse(raw) : {};
+    if(typeof obj !== "object" || !obj) return {};
+    return obj;
+  }catch{
+    return {};
+  }
+}
+function saveFileMeta(){ localStorage.setItem(LS_FILE_META, JSON.stringify(fileMeta)); }
+
+function getLabelColor(label){
+  if(label === DEFAULT_LABEL) return DEFAULT_LABEL_COLOR;
+  return (labelMeta[label] && labelMeta[label].color) ? labelMeta[label].color : "#2563eb";
+}
+function getEventLabels(e){
+  const ls = Array.isArray(e.labels) ? e.labels.map(x=>String(x).trim()).filter(Boolean) : [];
+  return ls.length ? ls : [DEFAULT_LABEL];
+}
+
+/* LINUX */
+function normalizeTag(t){
+  return (t || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9._-]/g, "");
+}
+function normalizeLinuxCommand(raw){
+  const now = new Date().toISOString();
+  const c = raw && typeof raw === "object" ? raw : {};
+
+  const out = {
+    id: c.id || makeId(),
+    command: typeof c.command === "string" ? c.command : "",
+    comment: typeof c.comment === "string" ? c.comment : "",
+    derivations: typeof c.derivations === "string" ? c.derivations : "",
+    tags: Array.isArray(c.tags) ? c.tags.map(normalizeTag).filter(Boolean) : [],
+    screenIds: Array.isArray(c.screenIds) ? c.screenIds.filter(Boolean) : [],
+    createdAt: c.createdAt || now,
+    updatedAt: c.updatedAt || now
+  };
+  if(out.screenIds.length === 0 && typeof c.screenId === "string" && c.screenId){
+    out.screenIds = [c.screenId];
+  }
+  return out;
+}
+function loadLinuxCommands(){
+  try{
+    const raw = localStorage.getItem(LS_LINUX);
+    if(!raw) return [];
+    const arr = JSON.parse(raw);
+    if(!Array.isArray(arr)) return [];
+    const norm = arr.map(normalizeLinuxCommand);
+    localStorage.setItem(LS_LINUX, JSON.stringify(norm));
+    return norm;
+  }catch{
+    return [];
+  }
+}
+function saveLinuxCommands(){ localStorage.setItem(LS_LINUX, JSON.stringify(linuxCommands)); }
+function mergeLinuxCommands(imported){
+  const map = new Map(linuxCommands.map(x=>[x.id, x]));
+  for(const r of (imported || [])){
+    const c = normalizeLinuxCommand(r);
+    map.set(c.id, c);
+  }
+  linuxCommands = Array.from(map.values());
+  saveLinuxCommands();
+}
+
+/* =========================================================
+   IndexedDB (attachments)
+========================================================= */
+let dbPromise = null;
+
+function openDB(){
+  if(dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject)=>{
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = ()=>{
+      const db = req.result;
+      if(!db.objectStoreNames.contains(STORE)){
+        const store = db.createObjectStore(STORE, { keyPath: "id" });
+        store.createIndex("by_event", "eventId", { unique:false });
+      }
+    };
+    req.onsuccess = ()=> resolve(req.result);
+    req.onerror = ()=> reject(req.error);
+  });
+  return dbPromise;
+}
+
+async function idbPut(record){
+  const db = await openDB();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).put(record);
+    tx.oncomplete = ()=> resolve();
+    tx.onerror = ()=> reject(tx.error);
+  });
+}
+async function idbGet(id){
+  const db = await openDB();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(STORE, "readonly");
+    const req = tx.objectStore(STORE).get(id);
+    req.onsuccess = ()=> resolve(req.result || null);
+    req.onerror = ()=> reject(req.error);
+  });
+}
+async function idbDelete(id){
+  const db = await openDB();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete = ()=> resolve();
+    tx.onerror = ()=> reject(tx.error);
+  });
+}
+
+/* URL cache per preview */
+const urlCache = new Map();
+async function getFileUrl(fileId){
+  if(urlCache.has(fileId)) return urlCache.get(fileId);
+  const rec = await idbGet(fileId);
+  if(!rec) return null;
+  const url = URL.createObjectURL(rec.blob);
+  const info = { url, name: rec.name, kind: rec.kind, mime: rec.mime };
+  urlCache.set(fileId, info);
+  return info;
+}
+function forgetFileUrl(fileId){
+  if(urlCache.has(fileId)){
+    try{ URL.revokeObjectURL(urlCache.get(fileId).url); }catch{}
+    urlCache.delete(fileId);
+  }
+}
+
+/* =========================================================
+   Image compression (agenda photos)
+========================================================= */
+async function fileToImageBitmap(file){
+  if("createImageBitmap" in window) return await createImageBitmap(file);
+  return await new Promise((resolve, reject)=>{
+    const img = new Image();
+    const u = URL.createObjectURL(file);
+    img.onload = ()=>{ URL.revokeObjectURL(u); resolve(img); };
+    img.onerror = (e)=>{ URL.revokeObjectURL(u); reject(e); };
+    img.src = u;
+  });
+}
+async function compressImageToJpegBlob(file, maxSide=2000, quality=0.92){
+  const bmp = await fileToImageBitmap(file);
+  const w = bmp.width || bmp.naturalWidth;
+  const h = bmp.height || bmp.naturalHeight;
+  const scale = Math.min(maxSide / w, maxSide / h, 1);
+  const cw = Math.max(1, Math.round(w * scale));
+  const ch = Math.max(1, Math.round(h * scale));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(bmp, 0, 0, cw, ch);
+
+  const blob = await new Promise(res => canvas.toBlob(res, "image/jpeg", quality));
+  return blob;
+}
+
+/* =========================================================
+   Viewer (zoom + comment)
+========================================================= */
+const viewer = document.getElementById("viewer");
+const viewerImg = document.getElementById("viewerImg");
+const viewerCommentInput = document.getElementById("viewerCommentInput");
+const viewerFileName = document.getElementById("viewerFileName");
+let viewerCurrentId = null;
+
+let viewScale = 1;
+let panX = 0, panY = 0;
+let isPanning = false;
+let panStartX = 0, panStartY = 0;
+
+function getImageComment(fileId){
+  return (fileMeta[fileId] && typeof fileMeta[fileId].comment === "string") ? fileMeta[fileId].comment : "";
+}
+function setImageComment(fileId, comment){
+  fileMeta[fileId] = fileMeta[fileId] || {};
+  fileMeta[fileId].comment = comment;
+  saveFileMeta();
+}
+
+function updateViewerTransform(){
+  viewerImg.style.transform = `translate(-50%, -50%) translate(${panX}px, ${panY}px) scale(${viewScale})`;
+}
+async function openViewer(fileId){
+  const rec = await idbGet(fileId);
+  if(!rec) return alert("Immagine non trovata");
+
+  const url = URL.createObjectURL(rec.blob);
+  viewerImg.src = url;
+  viewerImg.dataset.tmpurl = url;
+
+  viewerCurrentId = fileId;
+  viewerFileName.textContent = rec.name || "";
+  viewerCommentInput.value = getImageComment(fileId);
+
+  viewScale = 1; panX = 0; panY = 0;
+  updateViewerTransform();
+
+  viewer.classList.add("open");
+}
+function closeViewer(){
+  viewer.classList.remove("open");
+  const u = viewerImg.dataset.tmpurl;
+  if(u){
+    try{ URL.revokeObjectURL(u); }catch{}
+    delete viewerImg.dataset.tmpurl;
+  }
+  viewerImg.src = "";
+  viewerCurrentId = null;
+}
+
+viewer.addEventListener("wheel", (e)=>{
+  if(!viewer.classList.contains("open")) return;
+  e.preventDefault();
+  const delta = e.deltaY * -0.001;
+  viewScale = Math.min(Math.max(0.5, viewScale + delta), 6);
+  updateViewerTransform();
+},{passive:false});
+
+viewer.addEventListener("mousedown", (e)=>{
+  if(!viewer.classList.contains("open")) return;
+  if(e.target && e.target.id === "viewerCommentInput") return;
+  isPanning = true;
+  viewer.style.cursor = "grabbing";
+  panStartX = e.clientX - panX;
+  panStartY = e.clientY - panY;
+});
+window.addEventListener("mousemove", (e)=>{
+  if(!isPanning) return;
+  panX = e.clientX - panStartX;
+  panY = e.clientY - panStartY;
+  updateViewerTransform();
+});
+window.addEventListener("mouseup", ()=>{
+  if(!isPanning) return;
+  isPanning = false;
+  viewer.style.cursor = "grab";
+});
+viewer.addEventListener("dblclick", ()=>{
+  viewScale = 1; panX = 0; panY = 0;
+  updateViewerTransform();
+});
+
+document.getElementById("zoomInBtn").addEventListener("click", ()=>{
+  viewScale = Math.min(6, viewScale + 0.2);
+  updateViewerTransform();
+});
+document.getElementById("zoomOutBtn").addEventListener("click", ()=>{
+  viewScale = Math.max(0.5, viewScale - 0.2);
+  updateViewerTransform();
+});
+document.getElementById("resetZoomBtn").addEventListener("click", ()=>{
+  viewScale = 1; panX = 0; panY = 0;
+  updateViewerTransform();
+});
+document.getElementById("closeViewerBtn").addEventListener("click", closeViewer);
+
+document.getElementById("openImgTabBtn").addEventListener("click", async ()=>{
+  if(!viewerCurrentId) return;
+  const rec = await idbGet(viewerCurrentId);
+  if(!rec) return;
+  const url = URL.createObjectURL(rec.blob);
+  window.open(url, "_blank", "noopener");
+  setTimeout(()=> URL.revokeObjectURL(url), 60_000);
+});
+
+document.getElementById("saveViewerCommentBtn").addEventListener("click", ()=>{
+  if(!viewerCurrentId) return;
+  if(!requireAuth("salvare il commento")) return;
+  setImageComment(viewerCurrentId, viewerCommentInput.value.trim());
+  if(state.page === "agenda") renderPanel();
+  if(state.page === "linux"){
+    renderLinuxList();
+    renderCmdScreensGrid();
+    renderCmdViewScreens();
+  }
+});
+viewer.addEventListener("click", (e)=>{ if(e.target === viewer) closeViewer(); });
+
+/* Clipboard */
+async function copyToClipboard(text){
+  const t = (text || "").trim();
+  if(!t) return;
+  try{
+    await navigator.clipboard.writeText(t);
+    alert("Copiato ✅");
+  }catch{
+    const ta = document.createElement("textarea");
+    ta.value = t;
+    document.body.appendChild(ta);
+    ta.select();
+    try{ document.execCommand("copy"); alert("Copiato ✅"); }catch{}
+    document.body.removeChild(ta);
+  }
+}
+
+/* =========================================================
+   AGENDA (invariata, con guardie read-only)
+========================================================= */
+function parseYMD(ymd){
+  const [y,m,d] = ymd.split("-").map(Number);
+  return new Date(y, m-1, d, 12, 0, 0);
+}
+function formatYMD(dt){
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth()+1).padStart(2,"0");
+  const d = String(dt.getDate()).padStart(2,"0");
+  return `${y}-${m}-${d}`;
+}
+function addDaysYMD(ymd, n){
+  const dt = parseYMD(ymd);
+  dt.setDate(dt.getDate()+n);
+  return formatYMD(dt);
+}
+function daysInclusive(start, end){
+  const s = parseYMD(start);
+  const e = parseYMD(end);
+  return Math.round((e - s) / (24*3600*1000)) + 1;
+}
+function monthNameIT(m){
+  return ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"][m];
+}
+
+function isDeleted(e){ return !!e.deletedAt; }
+function getActiveEvents(){ return events.filter(e => !isDeleted(e)); }
+function getTrashEvents(){ return events.filter(e => isDeleted(e)); }
+function overlaps(e, date){ return date >= e.start && date <= e.end; }
+
+function matchesLabelFilter(e){
+  if(!state.labelFilter.length) return true;
+  const ls = getEventLabels(e);
+  return ls.some(l => state.labelFilter.includes(l));
+}
+function matchesSearch(e){
+  const q = (state.search||"").trim().toLowerCase();
+  if(!q) return true;
+  const inTitle = (e.title||"").toLowerCase().includes(q);
+  const inNotes = (e.notes||"").toLowerCase().includes(q);
+  const inLabels = getEventLabels(e).join(" ").toLowerCase().includes(q);
+  return inTitle || inNotes || inLabels;
+}
+function matchesAllFilters(e){ return matchesLabelFilter(e) && matchesSearch(e); }
+function activeMatchingEventsForDate(date){
+  return getActiveEvents().filter(e => overlaps(e, date) && matchesAllFilters(e));
+}
+function uniqueLabelsForEvents(evts){
+  const out = [];
+  const set = new Set();
+  for(const e of evts){
+    for(const l of getEventLabels(e)){
+      if(!set.has(l)){
+        set.add(l);
+        out.push(l);
+      }
+    }
+  }
+  return out;
+}
+function allLabelsFromEvents(){
+  const list = getActiveEvents().concat(getTrashEvents());
+  const set = new Set([DEFAULT_LABEL]);
+  for(const e of list){
+    for(const l of getEventLabels(e)) set.add(l);
+  }
+  for(const k of Object.keys(labelMeta||{})) set.add(k);
+  return Array.from(set).sort((a,b)=>a.localeCompare(b));
+}
+
+/* label filter bar */
+const labelFilterBarEl = document.getElementById("labelFilterBar");
+function toggleLabelFilter(label){
+  if(state.labelFilter.includes(label)){
+    state.labelFilter = state.labelFilter.filter(x=>x!==label);
+  } else {
+    state.labelFilter = [...state.labelFilter, label];
+  }
+  renderAll();
+}
+function renderLabelFilterBar(){
+  labelFilterBarEl.innerHTML = "";
+  const labels = allLabelsFromEvents();
+  if(labels.length === 0){
+    labelFilterBarEl.innerHTML = `<span class="hint">Nessuna etichetta</span>`;
+    return;
+  }
+  labels.forEach(l=>{
+    const pill = document.createElement("span");
+    pill.className = "pill" + (state.labelFilter.includes(l) ? " selected" : "");
+    pill.style.setProperty("--c", getLabelColor(l));
+    pill.textContent = l;
+    pill.title = "Clicca per filtrare";
+    pill.addEventListener("click", ()=> toggleLabelFilter(l));
+    labelFilterBarEl.appendChild(pill);
+  });
+}
+
+/* calendar */
+const calendarEl = document.getElementById("calendar");
+const monthLabelEl = document.getElementById("monthLabel");
+
+function renderCalendar(){
+  calendarEl.innerHTML = "";
+  monthLabelEl.textContent = `${monthNameIT(state.month)} ${state.year}`;
+
+  const first = new Date(state.year, state.month, 1);
+  const daysInMonth = new Date(state.year, state.month+1, 0).getDate();
+  const jsDow = first.getDay();
+  const offset = (jsDow + 6) % 7;
+
+  for(let i=0;i<offset;i++){
+    const blank = document.createElement("div");
+    blank.className = "day blank";
+    calendarEl.appendChild(blank);
+  }
+
+  const todayYMD = formatYMD(new Date());
+
+  for(let d=1; d<=daysInMonth; d++){
+    const date = formatYMD(new Date(state.year, state.month, d, 12,0,0));
+    const cell = document.createElement("div");
+    cell.className = "day";
+    cell.dataset.date = date;
+
+    if(state.selectedDate && state.selectedDate === date) cell.classList.add("active");
+    if(date === todayYMD) cell.classList.add("today");
+
+    const matching = activeMatchingEventsForDate(date);
+    if(matching.length > 0) cell.classList.add("has-events");
+
+    const top = document.createElement("div");
+    top.className = "day-top";
+
+    const n = document.createElement("div");
+    n.className = "day-number";
+    n.textContent = String(d);
+
+    const badge = document.createElement("div");
+    badge.className = "count-badge";
+    badge.textContent = matching.length ? String(matching.length) : "";
+    badge.style.visibility = matching.length ? "visible" : "hidden";
+
+    top.appendChild(n);
+    top.appendChild(badge);
+
+    const labelsWrap = document.createElement("div");
+    labelsWrap.className = "day-labels";
+
+    const labels = uniqueLabelsForEvents(matching);
+    const show = labels.slice(0,3);
+
+    show.forEach(l=>{
+      const pill = document.createElement("span");
+      pill.className = "pill";
+      pill.style.setProperty("--c", getLabelColor(l));
+      pill.textContent = l;
+      pill.title = "Clicca per filtrare";
+      pill.addEventListener("click", (ev)=>{
+        ev.stopPropagation();
+        toggleLabelFilter(l);
+      });
+      labelsWrap.appendChild(pill);
+    });
+
+    if(labels.length > 3){
+      const more = document.createElement("span");
+      more.className = "pill muted";
+      more.textContent = `+${labels.length - 3}`;
+      labelsWrap.appendChild(more);
+    }
+
+    cell.appendChild(top);
+    cell.appendChild(labelsWrap);
+
+    cell.addEventListener("click", ()=>{
+      state.selectedDate = date;
+      renderAll();
+    });
+
+    // drag drop SOLO se unlocked
+    cell.addEventListener("dragover", (ev)=>{
+      if(!isUnlocked()) return;
+      ev.preventDefault();
+      cell.classList.add("drop-target");
+    });
+    cell.addEventListener("dragleave", ()=> cell.classList.remove("drop-target"));
+    cell.addEventListener("drop", (ev)=>{
+      if(!isUnlocked()) return;
+      ev.preventDefault();
+      cell.classList.remove("drop-target");
+      const payload = ev.dataTransfer.getData("text/plain");
+      if(!payload) return;
+
+      if(payload.startsWith("MOVE:")){
+        const id = payload.slice(5);
+        moveEventToDate(id, date);
+      } else if(payload.startsWith("RS:")){
+        const id = payload.slice(3);
+        resizeEventStart(id, date);
+      } else if(payload.startsWith("RE:")){
+        const id = payload.slice(3);
+        resizeEventEnd(id, date);
+      }
+    });
+
+    calendarEl.appendChild(cell);
+  }
+
+  const totalCells = offset + daysInMonth;
+  const remainder = totalCells % 7;
+  if(remainder !== 0){
+    const fill = 7 - remainder;
+    for(let i=0;i<fill;i++){
+      const blank = document.createElement("div");
+      blank.className = "day blank";
+      calendarEl.appendChild(blank);
+    }
+  }
+}
+
+/* Right panel */
+const eventListEl = document.getElementById("eventList");
+const panelTitleEl = document.getElementById("panelTitle");
+const searchInputEl = document.getElementById("searchInput");
+const trashZone = document.getElementById("trashZone");
+
+function editPhotoComment(fileId){
+  if(!requireAuth("modificare il commento della foto")) return;
+  const prev = getImageComment(fileId);
+  const next = prompt("Commento foto:", prev);
+  if(next === null) return;
+  setImageComment(fileId, next.trim());
+  renderPanel();
+}
+
+function renderEventCard(e, opts={}){
+  const locked = !isUnlocked();
+  const card = document.createElement("div");
+  card.className = "event";
+  card.dataset.id = e.id;
+
+  // draggable solo se unlocked e non trash mode
+  card.draggable = (!opts.trashMode && !locked);
+  if(card.draggable){
+    card.addEventListener("dragstart", (ev)=>{
+      ev.dataTransfer.setData("text/plain", `MOVE:${e.id}`);
+      ev.dataTransfer.effectAllowed = "move";
+    });
+  }
+
+  const title = document.createElement("div");
+  title.className = "event-title";
+  title.textContent = e.title || "(senza titolo)";
+
+  const labelsWrap = document.createElement("div");
+  labelsWrap.className = "event-labels";
+  getEventLabels(e).forEach(l=>{
+    const p = document.createElement("span");
+    p.className = "pill" + (state.labelFilter.includes(l) ? " selected" : "");
+    p.style.setProperty("--c", getLabelColor(l));
+    p.textContent = l;
+    p.title = "Clicca per filtrare";
+    p.addEventListener("click", ()=> toggleLabelFilter(l));
+    labelsWrap.appendChild(p);
+  });
+
+  const meta = document.createElement("div");
+  meta.className = "event-meta";
+  meta.textContent = `${e.start} → ${e.end}  •  Durata: ${daysInclusive(e.start, e.end)} giorno/i`;
+
+  const resizeRow = document.createElement("div");
+  resizeRow.className = "resize-row";
+  if(!opts.trashMode && !locked){
+    const hs = document.createElement("div");
+    hs.className = "handle";
+    hs.title = "Trascina su un giorno per cambiare INIZIO";
+    hs.draggable = true;
+    hs.innerHTML = `⟵<small>inizio</small>`;
+    hs.addEventListener("dragstart", (ev)=>{
+      ev.dataTransfer.setData("text/plain", `RS:${e.id}`);
+      ev.dataTransfer.effectAllowed = "move";
+      ev.stopPropagation();
+    });
+
+    const he = document.createElement("div");
+    he.className = "handle";
+    he.title = "Trascina su un giorno per cambiare FINE";
+    he.draggable = true;
+    he.innerHTML = `⟶<small>fine</small>`;
+    he.addEventListener("dragstart", (ev)=>{
+      ev.dataTransfer.setData("text/plain", `RE:${e.id}`);
+      ev.dataTransfer.effectAllowed = "move";
+      ev.stopPropagation();
+    });
+
+    const hint = document.createElement("div");
+    hint.style.fontSize = "12px";
+    hint.style.color = "#6b7280";
+    hint.textContent = "Resize: trascina ⟵ o ⟶ sul calendario";
+
+    resizeRow.appendChild(hs);
+    resizeRow.appendChild(he);
+    resizeRow.appendChild(hint);
+  }
+
+  const notes = document.createElement("div");
+  notes.className = "event-notes";
+  notes.textContent = e.notes || "";
+
+  card.appendChild(title);
+  card.appendChild(labelsWrap);
+  card.appendChild(meta);
+  if(!opts.trashMode && !locked) card.appendChild(resizeRow);
+  if(e.notes) card.appendChild(notes);
+
+  const thumbs = document.createElement("div");
+  thumbs.className = "thumbs";
+  const pdfsWrap = document.createElement("div");
+  pdfsWrap.className = "pdfs";
+
+  card.appendChild(thumbs);
+  card.appendChild(pdfsWrap);
+
+  (async ()=>{
+    // images
+    for(const imgId of (e.imageIds||[])){
+      const info = await getFileUrl(imgId);
+      if(!info) continue;
+
+      const wrap = document.createElement("div");
+      wrap.className = "thumb-wrap";
+
+      const box = document.createElement("div");
+      box.className = "thumb-box";
+
+      const img = document.createElement("img");
+      img.className = "thumb";
+      img.src = info.url;
+      img.title = info.name || "foto";
+      img.addEventListener("click", ()=> openViewer(imgId));
+
+      box.appendChild(img);
+
+      // Edit comment icon solo se unlocked
+      if(!locked){
+        const edit = document.createElement("button");
+        edit.className = "thumb-edit";
+        edit.type = "button";
+        edit.textContent = "✎";
+        edit.title = "Commenta questa foto";
+        edit.addEventListener("click", (ev)=>{
+          ev.stopPropagation();
+          editPhotoComment(imgId);
+        });
+        box.appendChild(edit);
+      }
+
+      const c = getImageComment(imgId);
+      const comment = document.createElement("div");
+      comment.className = "thumb-comment" + (c ? "" : " empty");
+      comment.textContent = c ? c : "Commento (solo lettura)";
+      if(!locked){
+        comment.textContent = c ? c : "Aggiungi commento";
+        comment.title = "Clicca per modificare";
+        comment.addEventListener("click", ()=> editPhotoComment(imgId));
+      }
+
+      wrap.appendChild(box);
+      wrap.appendChild(comment);
+      thumbs.appendChild(wrap);
+    }
+
+    // pdfs + preview inline
+    for(const pdfId of (e.pdfIds||[])){
+      const info = await getFileUrl(pdfId);
+      if(!info) continue;
+
+      const row = document.createElement("div");
+      row.className = "pdf-row";
+
+      const head = document.createElement("div");
+      head.className = "pdf-head";
+
+      const name = document.createElement("div");
+      name.className = "pdf-name";
+      name.textContent = `📄 ${info.name || "PDF"}`;
+
+      const actions = document.createElement("div");
+      actions.className = "pdf-actions";
+
+      const openBtn = document.createElement("button");
+      openBtn.className = "btn";
+      openBtn.textContent = "Apri";
+      openBtn.addEventListener("click", async ()=>{
+        const rec = await idbGet(pdfId);
+        if(!rec) return alert("PDF non trovato");
+        const url = URL.createObjectURL(rec.blob);
+        window.open(url, "_blank", "noopener");
+        setTimeout(()=> URL.revokeObjectURL(url), 60_000);
+      });
+
+      const previewBtn = document.createElement("button");
+      previewBtn.className = "btn";
+      previewBtn.textContent = "Anteprima";
+
+      const preview = document.createElement("div");
+      preview.className = "pdf-preview";
+      preview.style.display = "none";
+
+      let previewUrl = null;
+
+      previewBtn.addEventListener("click", async ()=>{
+        if(preview.style.display === "none"){
+          const rec = await idbGet(pdfId);
+          if(!rec) return alert("PDF non trovato");
+          previewUrl = URL.createObjectURL(rec.blob);
+
+          preview.innerHTML = "";
+          const iframe = document.createElement("iframe");
+          iframe.className = "pdf-frame";
+          iframe.src = previewUrl;
+          preview.appendChild(iframe);
+
+          preview.style.display = "block";
+          previewBtn.textContent = "Chiudi anteprima";
+        } else {
+          preview.style.display = "none";
+          preview.innerHTML = "";
+          previewBtn.textContent = "Anteprima";
+          if(previewUrl){
+            try{ URL.revokeObjectURL(previewUrl); }catch{}
+            previewUrl = null;
+          }
+        }
+      });
+
+      actions.appendChild(openBtn);
+      actions.appendChild(previewBtn);
+
+      head.appendChild(name);
+      head.appendChild(actions);
+
+      row.appendChild(head);
+      row.appendChild(preview);
+
+      pdfsWrap.appendChild(row);
+    }
+  })();
+
+  const actions = document.createElement("div");
+  actions.className = "event-actions";
+
+  if(opts.trashMode){
+    if(!locked){
+      const restoreBtn = document.createElement("button");
+      restoreBtn.className = "btn ok";
+      restoreBtn.textContent = "Ripristina";
+      restoreBtn.addEventListener("click", ()=> restoreEvent(e.id));
+
+      const hardDelBtn = document.createElement("button");
+      hardDelBtn.className = "btn danger";
+      hardDelBtn.textContent = "Elimina definitivamente";
+      hardDelBtn.addEventListener("click", ()=> hardDeleteEvent(e.id));
+
+      actions.appendChild(restoreBtn);
+      actions.appendChild(hardDelBtn);
+    } else {
+      const hint = document.createElement("div");
+      hint.className = "hint";
+      hint.textContent = "Login per gestire il cestino.";
+      actions.appendChild(hint);
+    }
+  } else {
+    // In sola lettura: niente Modifica/Cestina; ZIP ok
+    if(!locked){
+      const editBtn = document.createElement("button");
+      editBtn.className = "btn warn";
+      editBtn.textContent = "Modifica";
+      editBtn.addEventListener("click", ()=> openModalForEdit(e.id));
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "btn danger";
+      delBtn.textContent = "Cestina";
+      delBtn.addEventListener("click", ()=> trashEvent(e.id));
+
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+    }
+
+    const zipBtn = document.createElement("button");
+    zipBtn.className = "btn ok";
+    zipBtn.textContent = "Scarica ZIP";
+    zipBtn.addEventListener("click", ()=> downloadEventZip(e.id));
+    actions.appendChild(zipBtn);
+  }
+
+  card.appendChild(actions);
+  return card;
+}
+
+function renderPanel(){
+  eventListEl.innerHTML = "";
+  const locked = !isUnlocked();
+
+  if(state.viewTrash){
+    panelTitleEl.textContent = "Cestino";
+    const list = getTrashEvents().filter(matchesAllFilters);
+
+    if(list.length === 0){
+      eventListEl.innerHTML = `<div class="hint">Il cestino è vuoto</div>`;
+      return;
+    }
+
+    list
+      .sort((a,b)=> (b.deletedAt||"").localeCompare(a.deletedAt||""))
+      .forEach(e => eventListEl.appendChild(renderEventCard(e, {trashMode:true})));
+    return;
+  }
+
+  const filteredMode = (state.search.trim() !== "" || state.labelFilter.length > 0);
+
+  if(filteredMode){
+    let title = "Eventi filtrati";
+    if(state.search.trim()) title += ` — ricerca: "${state.search.trim()}"`;
+    if(state.labelFilter.length) title += ` — etichette: ${state.labelFilter.join(", ")}`;
+    panelTitleEl.textContent = title;
+
+    const list = getActiveEvents().filter(matchesAllFilters).sort((a,b)=> a.start.localeCompare(b.start));
+    if(list.length === 0){
+      eventListEl.innerHTML = `<div class="hint">Nessun risultato</div>`;
+      return;
+    }
+    list.forEach(e => eventListEl.appendChild(renderEventCard(e)));
+    return;
+  }
+
+  if(!state.selectedDate){
+    panelTitleEl.textContent = "Seleziona una data";
+    eventListEl.innerHTML = `<div class="hint">Clicca un giorno del calendario</div>`;
+    return;
+  }
+
+  panelTitleEl.textContent = `Eventi del ${state.selectedDate}`;
+  const dayEv = getActiveEvents()
+    .filter(e => overlaps(e, state.selectedDate))
+    .sort((a,b)=> a.start.localeCompare(b.start));
+
+  if(dayEv.length === 0){
+    eventListEl.innerHTML = `<div class="hint">Nessun evento</div>`;
+    return;
+  }
+
+  dayEv.forEach(e => eventListEl.appendChild(renderEventCard(e)));
+}
+
+/* Move / Resize / Trash: SOLO se unlocked */
+function moveEventToDate(id, newStart){
+  if(!requireAuth("spostare un evento")) return;
+  const e = events.find(x=>x.id===id);
+  if(!e || isDeleted(e)) return;
+  const dur = daysInclusive(e.start, e.end);
+  e.start = newStart;
+  e.end = addDaysYMD(newStart, dur-1);
+  e.updatedAt = new Date().toISOString();
+  saveEvents();
+  renderAll();
+}
+function resizeEventStart(id, newStart){
+  if(!requireAuth("modificare un evento")) return;
+  const e = events.find(x=>x.id===id);
+  if(!e || isDeleted(e)) return;
+  e.start = newStart;
+  if(e.start > e.end) e.end = e.start;
+  e.updatedAt = new Date().toISOString();
+  saveEvents();
+  renderAll();
+}
+function resizeEventEnd(id, newEnd){
+  if(!requireAuth("modificare un evento")) return;
+  const e = events.find(x=>x.id===id);
+  if(!e || isDeleted(e)) return;
+  e.end = newEnd;
+  if(e.end < e.start) e.end = e.start;
+  e.updatedAt = new Date().toISOString();
+  saveEvents();
+  renderAll();
+}
+function trashEvent(id){
+  if(!requireAuth("cestinare un evento")) return;
+  const e = events.find(x=>x.id===id);
+  if(!e) return;
+  e.deletedAt = new Date().toISOString();
+  e.updatedAt = e.deletedAt;
+  saveEvents();
+  renderAll();
+}
+function restoreEvent(id){
+  if(!requireAuth("ripristinare un evento")) return;
+  const e = events.find(x=>x.id===id);
+  if(!e) return;
+  e.deletedAt = null;
+  e.updatedAt = new Date().toISOString();
+  saveEvents();
+  renderAll();
+}
+async function hardDeleteEvent(id){
+  if(!requireAuth("eliminare definitivamente un evento")) return;
+  const idx = events.findIndex(x=>x.id===id);
+  if(idx === -1) return;
+  const e = events[idx];
+
+  for(const fid of (e.imageIds||[])) await idbDelete(fid);
+  for(const fid of (e.pdfIds||[])) await idbDelete(fid);
+
+  for(const fid of [...(e.imageIds||[]), ...(e.pdfIds||[])]){
+    forgetFileUrl(fid);
+    if(fileMeta[fid]) delete fileMeta[fid];
+  }
+  saveFileMeta();
+
+  events.splice(idx, 1);
+  saveEvents();
+  renderAll();
+}
+
+/* ZIP download (Agenda) */
+function sanitizeFolderName(name){
+  return (name || "evento")
+    .replace(/[\\/:*?"<>|]/g, "_")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 60);
+}
+async function downloadEventZip(eventId){
+  if(typeof JSZip === "undefined"){
+    alert("JSZip non disponibile (serve internet per caricare la libreria).");
+    return;
+  }
+  const e = events.find(x=>x.id===eventId);
+  if(!e) return;
+
+  const zip = new JSZip();
+  const folderName = sanitizeFolderName(`${e.title}_${e.start}_${e.end}`);
+  const root = zip.folder(folderName);
+
+  const imgFolder = root.folder("foto");
+  const pdfFolder = root.folder("pdf");
+
+  let i=1;
+  for(const fid of (e.imageIds||[])){
+    const rec = await idbGet(fid);
+    if(!rec) continue;
+    imgFolder.file(`foto_${i}.jpg`, rec.blob);
+
+    const c = getImageComment(fid);
+    if(c) imgFolder.file(`foto_${i}.commento.txt`, c);
+    i++;
+  }
+
+  for(const fid of (e.pdfIds||[])){
+    const rec = await idbGet(fid);
+    if(!rec) continue;
+    pdfFolder.file(rec.name || "documento.pdf", rec.blob);
+  }
+
+  const blob = await zip.generateAsync({type:"blob"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${folderName}.zip`;
+  a.click();
+  setTimeout(()=> URL.revokeObjectURL(a.href), 60_000);
+}
+async function downloadAllZip(){
+  if(typeof JSZip === "undefined"){
+    alert("JSZip non disponibile (serve internet per caricare la libreria).");
+    return;
+  }
+  const zip = new JSZip();
+  const list = getActiveEvents();
+
+  for(const e of list){
+    const folderName = sanitizeFolderName(`${e.title}_${e.start}_${e.end}`);
+    const root = zip.folder(folderName);
+    const imgFolder = root.folder("foto");
+    const pdfFolder = root.folder("pdf");
+
+    let i=1;
+    for(const fid of (e.imageIds||[])){
+      const rec = await idbGet(fid);
+      if(!rec) continue;
+      imgFolder.file(`foto_${i}.jpg`, rec.blob);
+
+      const c = getImageComment(fid);
+      if(c) imgFolder.file(`foto_${i}.commento.txt`, c);
+      i++;
+    }
+    for(const fid of (e.pdfIds||[])){
+      const rec = await idbGet(fid);
+      if(!rec) continue;
+      pdfFolder.file(rec.name || "documento.pdf", rec.blob);
+    }
+  }
+
+  const blob = await zip.generateAsync({type:"blob"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `Agenda_Allegati.zip`;
+  a.click();
+  setTimeout(()=> URL.revokeObjectURL(a.href), 60_000);
+}
+
+/* =========================
+   Modals: EVENT
+========================= */
+const eventModal = document.getElementById("eventModal");
+const modalTitle = document.getElementById("modalTitle");
+
+const titleInput = document.getElementById("titleInput");
+const labelsInput = document.getElementById("labelsInput");
+const startInput = document.getElementById("startInput");
+const endInput = document.getElementById("endInput");
+const notesInput = document.getElementById("notesInput");
+const imagesInput = document.getElementById("imagesInput");
+const pdfsInput = document.getElementById("pdfsInput");
+const existingImagesEl = document.getElementById("existingImages");
+const existingPdfsEl = document.getElementById("existingPdfs");
+
+function openEventModal(){ eventModal.classList.add("open"); }
+function closeEventModal(){
+  eventModal.classList.remove("open");
+  state.editingId = null;
+
+  titleInput.value = "";
+  labelsInput.value = "";
+  notesInput.value = "";
+  imagesInput.value = "";
+  pdfsInput.value = "";
+  existingImagesEl.innerHTML = "";
+  existingPdfsEl.innerHTML = "";
+}
+
+function openModalForNew(){
+  if(!requireAuth("creare un evento")) return;
+  modalTitle.textContent = "Nuovo evento";
+  state.editingId = null;
+
+  const today = formatYMD(new Date());
+  const d = state.selectedDate || today;
+
+  titleInput.value = "";
+  labelsInput.value = "";
+  notesInput.value = "";
+  startInput.value = d;
+  endInput.value = d;
+
+  existingImagesEl.innerHTML = "";
+  existingPdfsEl.innerHTML = "";
+  imagesInput.value = "";
+  pdfsInput.value = "";
+
+  openEventModal();
+}
+
+async function openModalForEdit(id){
+  if(!requireAuth("modificare un evento")) return;
+  const e = events.find(x=>x.id===id);
+  if(!e) return;
+  modalTitle.textContent = "Modifica evento";
+  state.editingId = id;
+
+  titleInput.value = e.title || "";
+  labelsInput.value = (Array.isArray(e.labels) ? e.labels.join(", ") : "");
+  notesInput.value = e.notes || "";
+  startInput.value = e.start;
+  endInput.value = e.end;
+
+  imagesInput.value = "";
+  pdfsInput.value = "";
+
+  existingImagesEl.innerHTML = "";
+  for(const imgId of (e.imageIds||[])){
+    const info = await getFileUrl(imgId);
+    if(!info) continue;
+
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    chip.textContent = info.name || "foto";
+
+    const cbtn = document.createElement("button");
+    cbtn.className = "btn";
+    cbtn.style.padding = "6px 8px";
+    cbtn.textContent = "Commento";
+    cbtn.addEventListener("click", ()=> editPhotoComment(imgId));
+
+    const x = document.createElement("button");
+    x.className = "xbtn";
+    x.textContent = "×";
+    x.title = "Rimuovi foto";
+    x.addEventListener("click", async ()=>{
+      await idbDelete(imgId);
+      forgetFileUrl(imgId);
+      e.imageIds = (e.imageIds||[]).filter(v=>v!==imgId);
+      if(fileMeta[imgId]) delete fileMeta[imgId];
+      saveFileMeta();
+      saveEvents();
+      openModalForEdit(id);
+    });
+
+    chip.appendChild(cbtn);
+    chip.appendChild(x);
+    existingImagesEl.appendChild(chip);
+  }
+
+  existingPdfsEl.innerHTML = "";
+  for(const pdfId of (e.pdfIds||[])){
+    const info = await getFileUrl(pdfId);
+    if(!info) continue;
+
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    chip.textContent = info.name || "pdf";
+
+    const x = document.createElement("button");
+    x.className = "xbtn";
+    x.textContent = "×";
+    x.title = "Rimuovi PDF";
+    x.addEventListener("click", async ()=>{
+      await idbDelete(pdfId);
+      forgetFileUrl(pdfId);
+      e.pdfIds = (e.pdfIds||[]).filter(v=>v!==pdfId);
+      saveEvents();
+      openModalForEdit(id);
+    });
+
+    chip.appendChild(x);
+    existingPdfsEl.appendChild(chip);
+  }
+
+  openEventModal();
+}
+
+async function saveModal(){
+  if(!requireAuth("salvare un evento")) return;
+
+  const title = titleInput.value.trim();
+  const labels = labelsInput.value.split(",").map(x=>x.trim()).filter(Boolean);
+  const start = startInput.value;
+  const end = endInput.value;
+
+  if(!title){ alert("Inserisci un titolo"); return; }
+  if(!start || !end){ alert("Inserisci le date"); return; }
+  if(start > end){ alert("La data di inizio deve essere <= della data di fine"); return; }
+
+  const now = new Date().toISOString();
+  let e;
+
+  if(state.editingId){
+    e = events.find(x=>x.id===state.editingId);
+    if(!e) return;
+    e.title = title;
+    e.labels = labels;
+    e.notes = notesInput.value || "";
+    e.start = start;
+    e.end = end;
+    e.updatedAt = now;
+  } else {
+    e = {
+      id: makeId(),
+      title,
+      labels,
+      notes: notesInput.value || "",
+      start,
+      end,
+      imageIds: [],
+      pdfIds: [],
+      deletedAt: null,
+      createdAt: now,
+      updatedAt: now
+    };
+    events.push(e);
+  }
+
+  saveEvents();
+
+  const imgFiles = Array.from(imagesInput.files || []);
+  for(const f of imgFiles){
+    const blob = await compressImageToJpegBlob(f, 2000, 0.92);
+    const fid = makeId();
+    const name = (f.name || "foto").replace(/\.[^.]+$/,"") + ".jpg";
+    await idbPut({ id: fid, eventId: e.id, kind: "image", name, mime: "image/jpeg", blob });
+    e.imageIds.push(fid);
+  }
+
+  const pdfFiles = Array.from(pdfsInput.files || []);
+  for(const f of pdfFiles){
+    const fid = makeId();
+    await idbPut({
+      id: fid,
+      eventId: e.id,
+      kind: "pdf",
+      name: f.name || "documento.pdf",
+      mime: f.type || "application/pdf",
+      blob: f
+    });
+    e.pdfIds.push(fid);
+  }
+
+  e.updatedAt = new Date().toISOString();
+  saveEvents();
+
+  for(const l of labels){
+    if(l !== DEFAULT_LABEL && !labelMeta[l]) labelMeta[l] = { color: "#2563eb" };
+  }
+  saveLabelMeta();
+
+  closeEventModal();
+  renderAll();
+}
+
+/* =========================
+   Modals: LABELS
+========================= */
+const labelsModal = document.getElementById("labelsModal");
+const labelsGrid = document.getElementById("labelsGrid");
+
+function openLabelsModal(){
+  if(!requireAuth("gestire le etichette")) return;
+  renderLabelsGrid();
+  labelsModal.classList.add("open");
+}
+function closeLabelsModal(){ labelsModal.classList.remove("open"); }
+
+function renderLabelsGrid(){
+  labelsGrid.innerHTML = "";
+  const labels = allLabelsFromEvents().filter(l => l !== DEFAULT_LABEL);
+  if(labels.length === 0){
+    labelsGrid.innerHTML = `<div class="hint">Nessuna etichetta (oltre a "${DEFAULT_LABEL}")</div>`;
+    return;
+  }
+
+  labels.forEach(oldName=>{
+    const row = document.createElement("div");
+    row.className = "label-row";
+
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = oldName;
+
+    const color = document.createElement("input");
+    color.type = "color";
+    color.value = getLabelColor(oldName);
+    color.addEventListener("input", ()=>{
+      if(!requireAuth("modificare le etichette")) return;
+      labelMeta[oldName] = labelMeta[oldName] || {};
+      labelMeta[oldName].color = color.value;
+      saveLabelMeta();
+      renderAll();
+    });
+
+    const rename = document.createElement("input");
+    rename.type = "text";
+    rename.placeholder = "Nuovo nome (rinomina/unisci)";
+    rename.value = oldName;
+
+    const apply = document.createElement("button");
+    apply.className = "btn";
+    apply.textContent = "Applica";
+    apply.addEventListener("click", ()=>{
+      if(!requireAuth("modificare le etichette")) return;
+      const newName = rename.value.trim();
+      if(!newName) return alert("Nome non valido");
+      if(newName === DEFAULT_LABEL) return alert(`Non puoi rinominare in "${DEFAULT_LABEL}"`);
+
+      for(const e of events){
+        if(!Array.isArray(e.labels)) continue;
+        if(!e.labels.includes(oldName)) continue;
+        e.labels = e.labels.map(x => x === oldName ? newName : x);
+        e.labels = Array.from(new Set(e.labels));
+      }
+
+      if(labelMeta[oldName]){
+        labelMeta[newName] = labelMeta[newName] || {};
+        if(!labelMeta[newName].color) labelMeta[newName].color = labelMeta[oldName].color;
+        delete labelMeta[oldName];
+      }
+
+      if(state.labelFilter.includes(oldName)){
+        state.labelFilter = state.labelFilter.map(x => x === oldName ? newName : x);
+        state.labelFilter = Array.from(new Set(state.labelFilter));
+      }
+
+      saveEvents();
+      saveLabelMeta();
+      renderLabelsGrid();
+      renderAll();
+    });
+
+    const del = document.createElement("button");
+    del.className = "btn danger";
+    del.textContent = "Elimina";
+    del.addEventListener("click", ()=>{
+      if(!requireAuth("modificare le etichette")) return;
+      if(!confirm(`Eliminare l'etichetta "${oldName}" da tutti gli eventi?`)) return;
+      for(const e of events){
+        if(!Array.isArray(e.labels)) continue;
+        e.labels = e.labels.filter(x => x !== oldName);
+      }
+      if(labelMeta[oldName]) delete labelMeta[oldName];
+      if(state.labelFilter.includes(oldName)){
+        state.labelFilter = state.labelFilter.filter(x=>x!==oldName);
+      }
+      saveEvents();
+      saveLabelMeta();
+      renderLabelsGrid();
+      renderAll();
+    });
+
+    row.appendChild(name);
+    row.appendChild(color);
+    row.appendChild(rename);
+    row.appendChild(apply);
+    row.appendChild(del);
+    labelsGrid.appendChild(row);
+  });
+}
+
+document.getElementById("addLabelBtn").addEventListener("click", ()=>{
+  if(!requireAuth("aggiungere un'etichetta")) return;
+  const n = document.getElementById("newLabelName").value.trim();
+  const c = document.getElementById("newLabelColor").value;
+  if(!n) return alert("Inserisci un nome etichetta");
+  if(n === DEFAULT_LABEL) return alert(`"${DEFAULT_LABEL}" è riservata`);
+  labelMeta[n] = labelMeta[n] || {};
+  labelMeta[n].color = c || "#2563eb";
+  saveLabelMeta();
+  document.getElementById("newLabelName").value = "";
+  renderLabelsGrid();
+  renderAll();
+});
+
+/* Trash drop zone */
+trashZone.addEventListener("dragover", (ev)=>{
+  if(!isUnlocked()) return;
+  ev.preventDefault();
+  trashZone.classList.add("drop-target");
+});
+trashZone.addEventListener("dragleave", ()=> trashZone.classList.remove("drop-target"));
+trashZone.addEventListener("drop", (ev)=>{
+  if(!isUnlocked()) return;
+  ev.preventDefault();
+  trashZone.classList.remove("drop-target");
+  const payload = ev.dataTransfer.getData("text/plain");
+  if(payload && payload.startsWith("MOVE:")){
+    const id = payload.slice(5);
+    trashEvent(id);
+  }
+});
+
+/* Wire UI (Agenda) */
+document.getElementById("prevBtn").addEventListener("click", ()=>{
+  state.month--;
+  if(state.month < 0){ state.month = 11; state.year--; }
+  renderAll();
+});
+document.getElementById("nextBtn").addEventListener("click", ()=>{
+  state.month++;
+  if(state.month > 11){ state.month = 0; state.year++; }
+  renderAll();
+});
+document.getElementById("todayBtn").addEventListener("click", ()=>{
+  const now = new Date();
+  state.year = now.getFullYear();
+  state.month = now.getMonth();
+  state.selectedDate = formatYMD(now);
+  renderAll();
+});
+document.getElementById("downloadAllBtn").addEventListener("click", downloadAllZip);
+
+document.getElementById("newEventBtn").addEventListener("click", openModalForNew);
+document.getElementById("labelsBtn").addEventListener("click", openLabelsModal);
+
+document.getElementById("toggleTrashBtn").addEventListener("click", ()=>{
+  state.viewTrash = !state.viewTrash;
+  document.getElementById("toggleTrashBtn").textContent = state.viewTrash ? "Torna agli eventi" : "Cestino";
+  renderAll();
+});
+
+searchInputEl.addEventListener("input", ()=>{
+  state.search = searchInputEl.value;
+  renderAll();
+});
+document.getElementById("clearSearchBtn").addEventListener("click", ()=>{
+  state.search = "";
+  searchInputEl.value = "";
+  renderAll();
+});
+document.getElementById("clearLabelFilterBtn").addEventListener("click", ()=>{
+  state.labelFilter = [];
+  renderAll();
+});
+
+// modal event
+document.getElementById("closeModalBtn").addEventListener("click", closeEventModal);
+document.getElementById("cancelModalBtn").addEventListener("click", closeEventModal);
+document.getElementById("saveModalBtn").addEventListener("click", saveModal);
+eventModal.addEventListener("click", (e)=>{ if(e.target === eventModal) closeEventModal(); });
+
+// modal labels
+document.getElementById("closeLabelsBtn").addEventListener("click", closeLabelsModal);
+document.getElementById("closeLabelsBtn2").addEventListener("click", closeLabelsModal);
+labelsModal.addEventListener("click", (e)=>{ if(e.target === labelsModal) closeLabelsModal(); });
+
+/* =========================================================
+   LINUX (invariato, con guardie read-only)
+========================================================= */
+const cmdListEl = document.getElementById("cmdList");
+const cmdSearchInput = document.getElementById("cmdSearchInput");
+const cmdTagFilterSelect = document.getElementById("cmdTagFilterSelect");
+const linuxCountEl = document.getElementById("linuxCount");
+const linuxModeLine = document.getElementById("linuxModeLine");
+
+function allLinuxTags(){
+  const set = new Set();
+  for(const c of linuxCommands){
+    if(Array.isArray(c.tags)){
+      for(const t of c.tags){
+        if(t) set.add(t);
+      }
+    }
+  }
+  return Array.from(set).sort((a,b)=>a.localeCompare(b));
+}
+function linuxMatchesFilters(c){
+  const q = (state.cmdSearch || "").trim().toLowerCase();
+  const tag = state.cmdTagFilter;
+
+  if(tag){
+    const tags = Array.isArray(c.tags) ? c.tags : [];
+    if(!tags.includes(tag)) return false;
+  }
+  if(!q) return true;
+
+  const cmd = (c.command||"").toLowerCase();
+  const der = (c.derivations||"").toLowerCase();
+  const com = (c.comment||"").toLowerCase();
+  const tags = (Array.isArray(c.tags) ? c.tags.join(" ") : "").toLowerCase();
+
+  return cmd.includes(q) || der.includes(q) || com.includes(q) || tags.includes(q);
+}
+function renderLinuxTagSelect(){
+  const tags = allLinuxTags();
+  const current = state.cmdTagFilter;
+
+  cmdTagFilterSelect.innerHTML = "";
+  const optAll = document.createElement("option");
+  optAll.value = "";
+  optAll.textContent = "Tutti i tag";
+  cmdTagFilterSelect.appendChild(optAll);
+
+  tags.forEach(t=>{
+    const opt = document.createElement("option");
+    opt.value = t;
+    opt.textContent = t;
+    cmdTagFilterSelect.appendChild(opt);
+  });
+
+  cmdTagFilterSelect.value = current || "";
+}
+function syncLinuxModeUI(){
+  const locked = !isUnlocked();
+  const btn = document.getElementById("linuxEditModeBtn");
+
+  if(locked){
+    btn.textContent = "Modifica (login)";
+    linuxModeLine.innerHTML = "Modalità: visualizza (solo lettura)";
+    state.cmdEditMode = false;
+    return;
+  }
+
+  if(state.cmdEditMode){
+    btn.classList.add("warn");
+    btn.textContent = "Modifica ON";
+    linuxModeLine.innerHTML = "Modalità: <b>MODIFICA</b> (click su un comando per editare)";
+  } else {
+    btn.classList.remove("warn");
+    btn.textContent = "Modifica";
+    linuxModeLine.innerHTML = "Modalità: visualizza (click su un comando per aprire la scheda pulita)";
+  }
+}
+function renderLinuxList(){
+  syncLinuxModeUI();
+  renderLinuxTagSelect();
+
+  let list = linuxCommands.filter(linuxMatchesFilters);
+  list.sort((a,b)=>{
+    const A = (a.command||"").toLowerCase();
+    const B = (b.command||"").toLowerCase();
+    return state.cmdSortAsc ? A.localeCompare(B) : B.localeCompare(A);
+  });
+
+  linuxCountEl.textContent = `${list.length} comandi`;
+  cmdListEl.innerHTML = "";
+
+  if(list.length === 0){
+    const li = document.createElement("li");
+    li.className = "hint";
+    li.textContent = "Nessun comando trovato.";
+    cmdListEl.appendChild(li);
+    return;
+  }
+
+  for(const c of list){
+    const li = document.createElement("li");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cmd-item";
+    btn.textContent = c.command || "(senza comando)";
+    btn.title = (isUnlocked() && state.cmdEditMode)
+      ? "Clicca per modificare (modal avanzata)"
+      : "Clicca per aprire (modal pulita)";
+    btn.addEventListener("click", ()=>{
+      if(isUnlocked() && state.cmdEditMode){
+        openCmdDetailModal(c.id);
+      } else {
+        openCmdViewModal(c.id);
+      }
+    });
+    li.appendChild(btn);
+    cmdListEl.appendChild(li);
+  }
+}
+
+/* CMD VIEW MODAL */
+const cmdViewModal = document.getElementById("cmdViewModal");
+const cmdViewCommandEl = document.getElementById("cmdViewCommand");
+const cmdViewDescEl = document.getElementById("cmdViewDesc");
+const cmdViewScreensEl = document.getElementById("cmdViewScreens");
+const cmdViewNoScreens = document.getElementById("cmdViewNoScreens");
+let cmdViewCurrentId = null;
+
+async function renderCmdViewScreens(){
+  if(!cmdViewCurrentId) return;
+  const c = linuxCommands.find(x=>x.id===cmdViewCurrentId);
+  if(!c) return;
+
+  cmdViewScreensEl.innerHTML = "";
+  const ids = Array.isArray(c.screenIds) ? c.screenIds : [];
+
+  if(ids.length === 0){
+    cmdViewNoScreens.style.display = "block";
+    return;
+  }
+  cmdViewNoScreens.style.display = "none";
+
+  for(const fid of ids){
+    const info = await getFileUrl(fid);
+    if(!info) continue;
+
+    const img = document.createElement("img");
+    img.src = info.url;
+    img.alt = "Screenshot";
+    img.title = "Clicca per zoom";
+    img.addEventListener("click", ()=> openViewer(fid));
+    cmdViewScreensEl.appendChild(img);
+  }
+}
+function openCmdViewModal(id){
+  const c = linuxCommands.find(x=>x.id===id);
+  if(!c) return;
+  cmdViewCurrentId = id;
+  cmdViewCommandEl.textContent = c.command || "";
+  cmdViewDescEl.textContent = c.comment || "";
+  renderCmdViewScreens();
+  cmdViewModal.classList.add("open");
+}
+function closeCmdViewModal(){
+  cmdViewModal.classList.remove("open");
+  cmdViewCurrentId = null;
+  cmdViewCommandEl.textContent = "";
+  cmdViewDescEl.textContent = "";
+  cmdViewScreensEl.innerHTML = "";
+  cmdViewNoScreens.style.display = "none";
+}
+document.getElementById("cmdViewCloseBtn").addEventListener("click", closeCmdViewModal);
+cmdViewModal.addEventListener("click", (e)=>{ if(e.target === cmdViewModal) closeCmdViewModal(); });
+document.getElementById("cmdViewCopyBtn").addEventListener("click", ()=>{
+  if(!cmdViewCurrentId) return;
+  const c = linuxCommands.find(x=>x.id===cmdViewCurrentId);
+  if(!c) return;
+  copyToClipboard(c.command || "");
+});
+
+/* CMD EDIT MODAL */
+let cmdDraft = null;
+const cmdDetailModal = document.getElementById("cmdDetailModal");
+const cmdDetailTitle = document.getElementById("cmdDetailTitle");
+const cmdCommandInput = document.getElementById("cmdCommandInput");
+const cmdDerivationsInput = document.getElementById("cmdDerivationsInput");
+const cmdCommentInput = document.getElementById("cmdCommentInput");
+const cmdTagAddInput = document.getElementById("cmdTagAddInput");
+const cmdTagsChips = document.getElementById("cmdTagsChips");
+const cmdTagSuggest = document.getElementById("cmdTagSuggest");
+const cmdScreensInput = document.getElementById("cmdScreensInput");
+const cmdScreensGrid = document.getElementById("cmdScreensGrid");
+const cmdTimestamps = document.getElementById("cmdTimestamps");
+const cmdDeleteBtn = document.getElementById("cmdDeleteBtn");
+const cmdCopyBtn = document.getElementById("cmdCopyBtn");
+const cmdAdvancedWrap = document.getElementById("cmdAdvancedWrap");
+const cmdAdvancedHint = document.getElementById("cmdAdvancedHint");
+
+function syncCmdEditModeUI(){
+  if(isUnlocked() && state.cmdEditMode){
+    cmdAdvancedWrap.style.display = "block";
+    cmdAdvancedHint.style.display = "none";
+    cmdDeleteBtn.style.display = "inline-block";
+  } else {
+    cmdAdvancedWrap.style.display = "none";
+    cmdAdvancedHint.style.display = "block";
+    cmdDeleteBtn.style.display = "none";
+  }
+}
+
+function openCmdDetailModal(id=null){
+  if(!requireAuth("modificare i comandi Linux")) return;
+
+  state.cmdEditingId = id;
+
+  if(id){
+    const c = linuxCommands.find(x=>x.id===id);
+    if(!c) return;
+
+    cmdDraft = {
+      id: c.id,
+      command: c.command || "",
+      comment: c.comment || "",
+      derivations: c.derivations || "",
+      tags: Array.isArray(c.tags) ? [...c.tags] : [],
+      screenIds: Array.isArray(c.screenIds) ? [...c.screenIds] : [],
+      removedScreenIds: [],
+      createdAt: c.createdAt,
+      updatedAt: c.updatedAt
+    };
+    cmdDetailTitle.textContent = "Modifica comando";
+  } else {
+    cmdDraft = {
+      id: null,
+      command: "",
+      comment: "",
+      derivations: "",
+      tags: [],
+      screenIds: [],
+      removedScreenIds: [],
+      createdAt: null,
+      updatedAt: null
+    };
+    cmdDetailTitle.textContent = "Nuovo comando";
+  }
+
+  cmdCommandInput.value = cmdDraft.command;
+  cmdCommentInput.value = cmdDraft.comment;
+  cmdDerivationsInput.value = cmdDraft.derivations;
+  cmdTagAddInput.value = "";
+  cmdScreensInput.value = "";
+
+  syncCmdEditModeUI();
+  renderCmdTags();
+  renderCmdScreensGrid();
+  renderCmdTimestamps();
+
+  cmdDetailModal.classList.add("open");
+}
+
+function closeCmdDetailModal(){
+  cmdDetailModal.classList.remove("open");
+  state.cmdEditingId = null;
+  cmdDraft = null;
+  cmdScreensInput.value = "";
+}
+
+function renderCmdTimestamps(){
+  if(!cmdDraft) return;
+  const c = cmdDraft.createdAt ? `Creato: ${cmdDraft.createdAt}` : "";
+  const u = cmdDraft.updatedAt ? `Aggiornato: ${cmdDraft.updatedAt}` : "";
+  cmdTimestamps.textContent = [c,u].filter(Boolean).join("  •  ");
+}
+
+function renderCmdTags(){
+  if(!cmdDraft) return;
+
+  cmdTagsChips.innerHTML = "";
+  const tags = cmdDraft.tags || [];
+  if(tags.length === 0){
+    cmdTagsChips.innerHTML = `<div class="hint">Nessun tag.</div>`;
+  } else {
+    tags.forEach(t=>{
+      const chip = document.createElement("div");
+      chip.className = "tag-chip";
+      chip.textContent = t;
+
+      const x = document.createElement("button");
+      x.type = "button";
+      x.textContent = "×";
+      x.title = "Rimuovi tag";
+      x.addEventListener("click", ()=>{
+        cmdDraft.tags = (cmdDraft.tags||[]).filter(z=>z!==t);
+        renderCmdTags();
+      });
+
+      chip.appendChild(x);
+      cmdTagsChips.appendChild(chip);
+    });
+  }
+
+  const all = allLinuxTags();
+  const missing = all.filter(t => !(cmdDraft.tags||[]).includes(t));
+  cmdTagSuggest.innerHTML = "";
+  if(missing.length){
+    missing.slice(0, 20).forEach(t=>{
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "sbtn";
+      b.textContent = `+ ${t}`;
+      b.title = "Aggiungi tag";
+      b.addEventListener("click", ()=>{
+        cmdDraft.tags = Array.from(new Set([...(cmdDraft.tags||[]), t]));
+        renderCmdTags();
+      });
+      cmdTagSuggest.appendChild(b);
+    });
+  }
+}
+
+async function renderCmdScreensGrid(){
+  if(!cmdDraft) return;
+
+  cmdScreensGrid.innerHTML = "";
+  const ids = cmdDraft.screenIds || [];
+  const visibleIds = ids.filter(id => !(cmdDraft.removedScreenIds||[]).includes(id));
+
+  if(visibleIds.length === 0){
+    cmdScreensGrid.innerHTML = `<div class="hint">Nessuno screenshot.</div>`;
+    return;
+  }
+
+  for(const fid of visibleIds){
+    const info = await getFileUrl(fid);
+    if(!info) continue;
+
+    const card = document.createElement("div");
+    card.className = "screen-card";
+
+    const img = document.createElement("img");
+    img.src = info.url;
+    img.alt = "Screenshot";
+    img.title = "Apri (zoom)";
+    img.addEventListener("click", ()=> openViewer(fid));
+
+    const actions = document.createElement("div");
+    actions.className = "screen-actions";
+
+    const openBtn = document.createElement("button");
+    openBtn.className = "btn";
+    openBtn.type = "button";
+    openBtn.textContent = "Apri";
+    openBtn.addEventListener("click", ()=> openViewer(fid));
+
+    actions.appendChild(openBtn);
+
+    if(isUnlocked() && state.cmdEditMode){
+      const removeBtn = document.createElement("button");
+      removeBtn.className = "btn danger";
+      removeBtn.type = "button";
+      removeBtn.textContent = "Rimuovi";
+      removeBtn.addEventListener("click", ()=>{
+        cmdDraft.removedScreenIds = Array.from(new Set([...(cmdDraft.removedScreenIds||[]), fid]));
+        renderCmdScreensGrid();
+      });
+      actions.appendChild(removeBtn);
+    }
+
+    card.appendChild(img);
+    card.appendChild(actions);
+    cmdScreensGrid.appendChild(card);
+  }
+}
+
+function addTagFromInput(){
+  if(!cmdDraft) return;
+  const raw = cmdTagAddInput.value;
+  const t = normalizeTag(raw);
+  if(!t) return;
+  cmdDraft.tags = Array.from(new Set([...(cmdDraft.tags||[]), t]));
+  cmdTagAddInput.value = "";
+  renderCmdTags();
+}
+document.getElementById("cmdAddTagBtn").addEventListener("click", addTagFromInput);
+cmdTagAddInput.addEventListener("keydown", (e)=>{
+  if(e.key === "Enter"){
+    e.preventDefault();
+    addTagFromInput();
+  }
+});
+
+cmdCopyBtn.addEventListener("click", ()=>{
+  const val = cmdCommandInput.value || (cmdDraft ? cmdDraft.command : "");
+  copyToClipboard(val);
+});
+
+document.getElementById("cmdSaveBtn").addEventListener("click", saveCmdDetailModal);
+document.getElementById("cmdCancelBtn").addEventListener("click", closeCmdDetailModal);
+document.getElementById("cmdCloseBtn").addEventListener("click", closeCmdDetailModal);
+cmdDetailModal.addEventListener("click", (e)=>{ if(e.target === cmdDetailModal) closeCmdDetailModal(); });
+
+cmdDeleteBtn.addEventListener("click", async ()=>{
+  if(!requireAuth("eliminare un comando")) return;
+  if(!cmdDraft || !cmdDraft.id) return;
+  if(!confirm("Eliminare questo comando?")) return;
+
+  const ids = cmdDraft.screenIds || [];
+  for(const fid of ids){
+    await idbDelete(fid);
+    forgetFileUrl(fid);
+    if(fileMeta[fid]) delete fileMeta[fid];
+  }
+  saveFileMeta();
+
+  linuxCommands = linuxCommands.filter(x=>x.id !== cmdDraft.id);
+  saveLinuxCommands();
+  closeCmdDetailModal();
+  renderLinuxList();
+});
+
+async function saveCmdDetailModal(){
+  if(!requireAuth("salvare un comando")) return;
+  if(!cmdDraft) return;
+
+  const command = cmdCommandInput.value.trim();
+  if(!command){ alert("Inserisci il comando"); return; }
+
+  cmdDraft.command = command;
+  cmdDraft.comment = cmdCommentInput.value || "";
+
+  if(isUnlocked() && state.cmdEditMode){
+    cmdDraft.derivations = cmdDerivationsInput.value || "";
+    cmdDraft.tags = Array.isArray(cmdDraft.tags) ? cmdDraft.tags.filter(Boolean) : [];
+  } else {
+    if(cmdDraft.id){
+      const old = linuxCommands.find(x=>x.id===cmdDraft.id);
+      if(old){
+        cmdDraft.derivations = old.derivations || "";
+        cmdDraft.tags = Array.isArray(old.tags) ? [...old.tags] : [];
+      }
+    }
+  }
+
+  const now = new Date().toISOString();
+  if(!cmdDraft.id){
+    cmdDraft.id = makeId();
+    cmdDraft.createdAt = now;
+  }
+  cmdDraft.updatedAt = now;
+
+  // rimozioni screenshot solo in edit mode
+  const removed = cmdDraft.removedScreenIds || [];
+  if(removed.length && isUnlocked() && state.cmdEditMode){
+    for(const fid of removed){
+      await idbDelete(fid);
+      forgetFileUrl(fid);
+      if(fileMeta[fid]) delete fileMeta[fid];
+      cmdDraft.screenIds = (cmdDraft.screenIds||[]).filter(x=>x!==fid);
+    }
+    saveFileMeta();
+    cmdDraft.removedScreenIds = [];
+  } else {
+    cmdDraft.removedScreenIds = [];
+  }
+
+  // nuovi screenshot
+  const files = Array.from(cmdScreensInput.files || []);
+  for(const f of files){
+    const fid = makeId();
+    await idbPut({
+      id: fid,
+      eventId: `linux:${cmdDraft.id}`,
+      kind: "linux_screen",
+      name: f.name || "screenshot.png",
+      mime: f.type || "image/png",
+      blob: f
+    });
+    cmdDraft.screenIds = [...(cmdDraft.screenIds||[]), fid];
+  }
+
+  const payload = {
+    id: cmdDraft.id,
+    command: cmdDraft.command,
+    comment: cmdDraft.comment,
+    derivations: cmdDraft.derivations,
+    tags: cmdDraft.tags,
+    screenIds: cmdDraft.screenIds || [],
+    createdAt: cmdDraft.createdAt,
+    updatedAt: cmdDraft.updatedAt
+  };
+
+  const existingIdx = linuxCommands.findIndex(x=>x.id === cmdDraft.id);
+  if(existingIdx >= 0) linuxCommands[existingIdx] = payload;
+  else linuxCommands.push(payload);
+
+  saveLinuxCommands();
+  closeCmdDetailModal();
+  renderLinuxList();
+}
+
+/* Linux wire UI */
+document.getElementById("newCmdBtn").addEventListener("click", ()=> openCmdDetailModal(null));
+document.getElementById("linuxEditModeBtn").addEventListener("click", ()=>{
+  if(!requireAuth("attivare la modifica")) return;
+  state.cmdEditMode = !state.cmdEditMode;
+  syncLinuxModeUI();
+  if(cmdDetailModal.classList.contains("open")) syncCmdEditModeUI();
+  renderLinuxList();
+});
+document.getElementById("sortAlphaBtn").addEventListener("click", ()=>{
+  state.cmdSortAsc = !state.cmdSortAsc;
+  document.getElementById("sortAlphaBtn").textContent = state.cmdSortAsc ? "A→Z" : "Z→A";
+  renderLinuxList();
+});
+cmdSearchInput.addEventListener("input", ()=>{
+  state.cmdSearch = cmdSearchInput.value;
+  renderLinuxList();
+});
+document.getElementById("cmdClearSearchBtn").addEventListener("click", ()=>{
+  state.cmdSearch = "";
+  cmdSearchInput.value = "";
+  renderLinuxList();
+});
+cmdTagFilterSelect.addEventListener("change", ()=>{
+  state.cmdTagFilter = cmdTagFilterSelect.value || "";
+  renderLinuxList();
+});
+
+/* Backup Linux */
+const linuxBackupModal = document.getElementById("linuxBackupModal");
+const linuxImportInput = document.getElementById("linuxImportInput");
+
+function openLinuxBackupModal(){ linuxBackupModal.classList.add("open"); }
+function closeLinuxBackupModal(){ linuxBackupModal.classList.remove("open"); }
+
+document.getElementById("linuxBackupBtn").addEventListener("click", openLinuxBackupModal);
+document.getElementById("closeLinuxBackupBtn").addEventListener("click", closeLinuxBackupModal);
+document.getElementById("closeLinuxBackupBtn2").addEventListener("click", closeLinuxBackupModal);
+linuxBackupModal.addEventListener("click", (e)=>{ if(e.target === linuxBackupModal) closeLinuxBackupModal(); });
+
+function sanitizeZipName(name){
+  return (name || "file")
+    .replace(/[\\/:*?"<>|]/g, "_")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 120);
+}
+function downloadBlob(blob, filename){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(()=> URL.revokeObjectURL(a.href), 60_000);
+}
+
+async function exportLinuxBackupZip(){
+  if(typeof JSZip === "undefined"){
+    alert("JSZip non disponibile: per esportare ZIP serve internet almeno la prima volta.");
+    return;
+  }
+
+  const zip = new JSZip();
+  const filesFolder = zip.folder("linux_files");
+
+  const fileIds = new Set();
+  for(const c of linuxCommands){
+    for(const fid of (c.screenIds || [])) fileIds.add(fid);
+  }
+
+  const manifest = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    commands: linuxCommands,
+    files: []
+  };
+
+  for(const fid of fileIds){
+    const rec = await idbGet(fid);
+    if(!rec) continue;
+
+    const safeName = sanitizeZipName(rec.name || "screenshot.png");
+    const fileName = `${fid}__${safeName}`;
+    const path = `linux_files/${fileName}`;
+
+    filesFolder.file(fileName, rec.blob);
+
+    manifest.files.push({
+      id: rec.id,
+      name: rec.name || "screenshot.png",
+      mime: rec.mime || "image/png",
+      kind: rec.kind || "linux_screen",
+      eventId: rec.eventId || "",
+      comment: getImageComment(rec.id) || "",
+      path
+    });
+  }
+
+  zip.file("linux_backup.json", JSON.stringify(manifest, null, 2));
+
+  const blob = await zip.generateAsync({type:"blob"});
+  const stamp = new Date().toISOString().slice(0,19).replace(/[:T]/g,"-");
+  downloadBlob(blob, `LinuxBackup_${stamp}.zip`);
+}
+
+async function importLinuxBackupFile(file){
+  if(!requireAuth("importare un backup")) return;
+
+  const lower = (file.name || "").toLowerCase();
+
+  // JSON import
+  if(lower.endsWith(".json") || (file.type && file.type.includes("json"))){
+    const text = await file.text();
+    let data;
+    try{ data = JSON.parse(text); }catch{ alert("JSON non valido"); return; }
+
+    let cmds = [];
+    if(Array.isArray(data)) cmds = data;
+    else if(data && Array.isArray(data.commands)) cmds = data.commands;
+    else if(data && Array.isArray(data.linuxCommands)) cmds = data.linuxCommands;
+    else { alert("JSON non riconosciuto"); return; }
+
+    mergeLinuxCommands(cmds);
+    renderLinuxList();
+    alert("Import JSON completato ✅");
+    return;
+  }
+
+  // ZIP import
+  if(typeof JSZip === "undefined"){
+    alert("JSZip non disponibile: per importare ZIP serve internet almeno la prima volta.");
+    return;
+  }
+
+  let zip;
+  try{
+    const ab = await file.arrayBuffer();
+    zip = await JSZip.loadAsync(ab);
+  }catch{
+    alert("ZIP non valido o corrotto.");
+    return;
+  }
+
+  const mf = zip.file("linux_backup.json");
+  if(!mf){
+    alert("Backup non valido: manca linux_backup.json");
+    return;
+  }
+
+  let manifest;
+  try{
+    const txt = await mf.async("text");
+    manifest = JSON.parse(txt);
+  }catch{
+    alert("Manifest del backup non valido.");
+    return;
+  }
+
+  const cmds = Array.isArray(manifest.commands) ? manifest.commands : [];
+  mergeLinuxCommands(cmds);
+
+  const files = Array.isArray(manifest.files) ? manifest.files : [];
+  for(const f of files){
+    try{
+      const entry = f.path ? zip.file(f.path) : null;
+      if(!entry) continue;
+
+      const blob = await entry.async("blob");
+      await idbPut({
+        id: f.id,
+        eventId: f.eventId || "linux:import",
+        kind: f.kind || "linux_screen",
+        name: f.name || "screenshot.png",
+        mime: f.mime || blob.type || "image/png",
+        blob
+      });
+
+      if(typeof f.comment === "string" && f.comment.trim()){
+        setImageComment(f.id, f.comment.trim());
+      }
+    }catch{
+      // continua
+    }
+  }
+  saveFileMeta();
+
+  renderLinuxList();
+  alert("Import ZIP completato ✅");
+}
+
+document.getElementById("linuxExportBtn").addEventListener("click", exportLinuxBackupZip);
+document.getElementById("linuxImportBtn").addEventListener("click", ()=>{
+  if(!requireAuth("importare")) return;
+  linuxImportInput.click();
+});
+linuxImportInput.addEventListener("change", async ()=>{
+  const f = linuxImportInput.files && linuxImportInput.files[0] ? linuxImportInput.files[0] : null;
+  linuxImportInput.value = "";
+  if(!f) return;
+  await importLinuxBackupFile(f);
+  closeLinuxBackupModal();
+});
+
+/* ESC */
+window.addEventListener("keydown", (e)=>{
+  if(e.key === "Escape"){
+    if(eventModal.classList.contains("open")) closeEventModal();
+    if(labelsModal.classList.contains("open")) closeLabelsModal();
+    if(cmdViewModal.classList.contains("open")) closeCmdViewModal();
+    if(cmdDetailModal.classList.contains("open")) closeCmdDetailModal();
+    if(linuxBackupModal.classList.contains("open")) closeLinuxBackupModal();
+    if(authModal.classList.contains("open")) closeAuthModal();
+    if(viewer.classList.contains("open")) closeViewer();
+  }
+});
+
+/* RENDER */
+function renderAll(){
+  updateAuthUI();
+
+  if(state.page === "agenda"){
+    renderLabelFilterBar();
+    renderCalendar();
+    renderPanel();
+  } else if(state.page === "linux"){
+    renderLinuxList();
+  } else {
+    // home: niente da renderizzare oltre allo stato auth
+  }
+}
+
+/* =========================================================
+   Init: default HOME + read-only
+========================================================= */
+(async function init(){
+  // se non c'è password, resta locked; user può impostarla dal login modal
+  if(!isUnlocked()) setUnlocked(false);
+  setPage("home");
+  renderAll();
+})();
+</script>
+</body>
+</html>
